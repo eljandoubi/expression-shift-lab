@@ -209,8 +209,10 @@ def ancestry_table(ancestry) -> str:
                 ci(shifted["mean_r"], shifted["mean_r_ci"]),
                 count_over_seeds(shifted["genes_at_least_threshold_by_seed"]),
                 f"{null['mean_r']:.3f}",
-                over_seeds(shifted["r2_between_by_seed"]),
+                over_seeds(inside["r2_within_by_seed"]),
                 over_seeds(shifted["r2_within_by_seed"]),
+                f"{inside['mean_gene_r2_within']:.3f}",
+                f"{shifted['mean_gene_r2_within']:.3f}",
             ]
         )
     header = [
@@ -219,8 +221,10 @@ def ancestry_table(ancestry) -> str:
         f"mean r, African (n = {ancestry['african_individuals']})",
         "African genes at threshold",
         "African mean r, shuffled genotype",
-        "R2 between, African",
+        "R2 within, European",
         "R2 within, African",
+        "mean per-gene R2 within, European",
+        "mean per-gene R2 within, African",
     ]
     return table(header, rows)
 

@@ -80,6 +80,24 @@ def test_render_skips_tables_without_a_results_file(tmp_path):
     assert report.render(tmp_path).strip() == ""
 
 
+def test_ancestry_table_prints_both_groups_and_n_a_for_the_constant_model():
+    nan = float("nan")
+    undefined = {**scores(nan, [0, 0]), "mean_r_ci": [nan, nan]}
+    ancestry = {
+        "african_individuals": 87,
+        "within_european": models(0.06),
+        "european_to_african": {**models(0.05), "mean": undefined},
+        "african_null": models(-0.07),
+    }
+    text = report.ancestry_table(ancestry)
+    assert "mean r, African (n = 87)" in text
+    assert "| gene mean | -0.100 (-0.110 to -0.090) | n/a | 0 | -0.100 |" in text
+    assert (
+        "| ridge | 0.060 (0.050 to 0.070) | 0.050 (0.040 to 0.060) | 11.0 (10 to 12) "
+        "| -0.070 | 0.020 (sd 0.014) | 0.020 (sd 0.014) | 0.020 | 0.020 |"
+    ) in text
+
+
 def test_sample_size_table_labels_the_full_training_size():
     sizes = {
         "genes": 7,
