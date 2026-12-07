@@ -65,6 +65,10 @@ def test_render_prints_the_main_tables_with_numbers_from_the_json(tmp_path):
     (tmp_path / "main.json").write_text(json.dumps(main))
     (tmp_path / "shuffled.json").write_text(json.dumps(shuffled))
     text = report.render(tmp_path)
+    assert [part.splitlines()[0] for part in report.sections(tmp_path)] == [
+        "### Held-out individuals, all genes",
+        "### Shuffled genotype control",
+    ]
     assert "Scale: 5 genes, 20 individuals (15 European, 5 African), 2 seeds" in text
     assert "| ridge | 0.120 (0.110 to 0.130) | 0.110 | 11.0 (10 to 12) | " in text
     assert "0.940 between genes and 0.060 within genes" in text

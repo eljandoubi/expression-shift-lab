@@ -286,33 +286,38 @@ def cnn_table(cnn) -> str:
     return head + "\n\n" + table(header, rows)
 
 
-def render(results: Path) -> str:
-    """All tables available in the results folder, in README order."""
+def sections(results: Path) -> list[str]:
+    """Every table section the results folder can fill, in README order."""
     main = _load(results, "main.json")
     shuffled = _load(results, "shuffled.json")
     parts = []
     if main:
         parts.append(
-            "## Held-out individuals, all genes\n\n" + main_tables(main, shuffled)
+            "### Held-out individuals, all genes\n\n" + main_tables(main, shuffled)
         )
     if shuffled:
-        parts.append("## Shuffled genotype control\n\n" + shuffled_table(shuffled))
+        parts.append("### Shuffled genotype control\n\n" + shuffled_table(shuffled))
     restricted = _load(results, "restricted.json")
     if main and restricted:
         parts.append(
-            "## Genes with a plausible cis signal\n\n"
+            "### Genes with a plausible cis signal\n\n"
             + restricted_table(restricted, main)
         )
     sizes = _load(results, "sample_size.json")
     if sizes:
-        parts.append("## Training size\n\n" + sample_size_table(sizes))
+        parts.append("### Training size\n\n" + sample_size_table(sizes))
     ancestry = _load(results, "ancestry.json")
     if ancestry:
-        parts.append("## Ancestry shift\n\n" + ancestry_table(ancestry))
+        parts.append("### Ancestry shift\n\n" + ancestry_table(ancestry))
     mlp = _load(results, "mlp.json")
     if mlp:
-        parts.append("## Small MLP\n\n" + mlp_table(mlp))
+        parts.append("### Small MLP\n\n" + mlp_table(mlp))
     cnn = _load(results, "cnn.json")
     if cnn:
-        parts.append("## Sequence CNN\n\n" + cnn_table(cnn))
-    return "\n\n".join(parts) + "\n"
+        parts.append("### Sequence CNN\n\n" + cnn_table(cnn))
+    return parts
+
+
+def render(results: Path) -> str:
+    """All sections joined, ready to paste into the README."""
+    return "\n\n".join(sections(results)) + "\n"
