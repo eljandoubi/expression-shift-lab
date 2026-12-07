@@ -1,0 +1,242 @@
+"""Markdown tables for the README, built only from the JSON files in results/."""
+
+from __future__ import annotations
+
+import json
+import statistics
+from pathlib import Path
+
+MODEL_NAMES = {
+    "mean": "gene mean",
+    "ridge": "ridge",
+    "enet": "elastic net",
+    "mlp": "MLP",
+    "cnn": "sequence CNN",
+}
+
+
+def table(header: list[str], rows: list[list[str]]) -> str:
+    """Render a markdown table."""
+    lines = [
+        "| " + " | ".join(header) + " |",
+        "|" + "|".join("---" for _ in header) + "|",
+    ]
+    lines += ["| " + " | ".join(row) + " |" for row in rows]
+    return "\n".join(lines)
+
+
+def ci(value: float, interval) -> str:
+    """Value with its interval, three decimals."""
+    return f"{value:.3f} ({interval[0]:.3f} to {interval[1]:.3f})"
+
+
+def over_seeds(values) -> str:
+    """Mean over seeds with the sample standard deviation."""
+    spread = statistics.stdev(values) if len(values) > 1 else 0.0
+    return f"{statistics.fmean(values):.3f} (sd {spread:.3f})"
+
+
+def count_over_seeds(values) -> str:
+    """Mean count over seeds, with the range when the seeds differ."""
+    low, high = min(values), max(values)
+    mean = statistics.fmean(values)
+    if low == high:
+        return f"{low}"
+    return f"{mean:.1f} ({low} to {high})"
+
+
+def _load(results: Path, name: str):
+    path = results / name
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def main_tables(main, shuffled) -> str:
+    scale = main["scale"]
+    everyone, european = main["all_individuals"], main["european_only"]
+    split = main["observed_variance"]
+    head = (
+        f"Scale: {scale['genes']} genes, {scale['individuals']} individuals "
+        f"({scale['european']} European, {scale['african']} African), "
+        f"{len(scale['seeds'])} seeds, {scale['folds']} folds per seed, "
+        f"predictions pooled over the folds so each individual is predicted once."
+    )
+    rows = []
+    for model in ("mean", "ridge", "enet"):
+        s = everyone[model]
+        null = shuffled["all_individuals"][model] if shuffled else None
+        rows.append(
+            [
+                MODEL_NAMES[model],
+                ci(s["mean_r"], s["mean_r_ci"]),
+                f"{european[model]['mean_r']:.3f}",
+                count_over_seeds(s["genes_at_least_threshold_by_seed"]),
+                count_over_seeds(null["genes_at_least_threshold_by_seed"])
+                if null
+                else "n/a",
+                f"{null['mean_r']:.3f}" if null else "n/a",
+                ci(s["r2_vs_gene_mean"], s["r2_vs_gene_mean_ci"]),
+            ]
+        )
+    first = table(
+        [
+            "model",
+            "mean r over genes (95% CI over genes)",
+            "mean r, European rows only",
+            f"genes with r >= {everyone['mean']['threshold']}",
+            "same count, shuffled genotype",
+            "mean r, shuffled genotype",
+            "R2 against the gene-mean model",
+        ],
+        rows,
+    )
+    rows = [
+        [
+            MODEL_NAMES[model],
+            over_seeds(everyone[model]["r2_between_by_seed"]),
+            over_seeds(everyone[model]["r2_within_by_seed"]),
+            f"{everyone[model]['mean_gene_r2_within']:.3f}",
+            over_seeds(everyone[model]["across_gene_r_by_seed"]),
+        ]
+        for model in ("mean", "ridge", "enet")
+    ]
+    second = table(
+        [
+            "model",
+            "R2 on the between-gene part",
+            "R2 on the within-gene part",
+            "mean per-gene R2, within",
+            "across-gene r of the gene means",
+        ],
+        rows,
+    )
+    note = (
+        f"Observed variance: {split['between_share']:.3f} between genes and "
+        f"{1 - split['between_share']:.3f} within genes."
+    )
+    return "\n\n".join([head, first, note, second])
+
+
+def shuffled_table(shuffled) -> str:
+    rows = []
+    for model in ("mean", "ridge", "enet"):
+        s = shuffled["all_individuals"][model]
+        spread = shuffled["null_r_spread"][model]
+        rows.append(
+            [
+                MODEL_NAMES[model],
+                f"{s['mean_r']:.3f}",
+                f"{spread['sd']:.3f}",
+                f"{spread['p95']:.3f}",
+                count_over_seeds(s["genes_at_least_threshold_by_seed"]),
+            ]
+        )
+    header = [
+        "model",
+        "mean r",
+        "sd of r over genes",
+        "95th percentile of r",
+        "genes at threshold",
+    ]
+    return table(header, rows)
+
+
+def restricted_table(restricted, main) -> str:
+    selected = restricted["selected_models"]
+    rows = []
+    for model in ("mean", "ridge", "enet"):
+        rows.append(
+            [
+                MODEL_NAMES[model],
+                over_seeds(selected[model]["mean_r_by_seed"]),
+                over_seeds(selected[model]["mean_gene_r2_within_by_seed"]),
+                f"{restricted['all_genes_reference'][model]['mean_r']:.3f}",
+                f"{main['all_individuals'][model]['mean_gene_r2_within']:.3f}",
+            ]
+        )
+    head = (
+        f"Genes selected per seed: {restricted['genes_selected_by_seed']} of "
+        f"{restricted['genes_total']} (inner-CV R2 of the elastic net above "
+        f"{restricted['inner_cv_r2_threshold']:.4f}, the "
+        f"{restricted['level']:.0%} point of the shuffled-genotype runs)."
+    )
+    header = [
+        "model",
+        "mean r, selected genes",
+        "mean per-gene R2 within, selected genes",
+        "mean r, all genes",
+        "mean per-gene R2 within, all genes",
+    ]
+    return head + "\n\n" + table(header, rows)
+
+
+def sample_size_table(sizes) -> str:
+    order = [key for key in ("50", "100", "200", "all") if key in sizes["sizes"]]
+    rows = []
+    for key in order:
+        models = sizes["sizes"][key]
+        rows.append(
+            [key]
+            + [
+                ci(models[m]["mean_r"], models[m]["mean_r_ci"])
+                for m in ("mean", "ridge", "enet")
+            ]
+        )
+    header = ["training individuals"] + [
+        MODEL_NAMES[m] for m in ("mean", "ridge", "enet")
+    ]
+    return f"Genes: {sizes['genes']} (every second gene).\n\n" + table(header, rows)
+
+
+def ancestry_table(ancestry) -> str:
+    rows = []
+    for model in ("mean", "ridge", "enet"):
+        inside = ancestry["within_european"][model]
+        shifted = ancestry["european_to_african"][model]
+        null = ancestry["african_null"][model]
+        rows.append(
+            [
+                MODEL_NAMES[model],
+                ci(inside["mean_r"], inside["mean_r_ci"]),
+                ci(shifted["mean_r"], shifted["mean_r_ci"]),
+                count_over_seeds(shifted["genes_at_least_threshold_by_seed"]),
+                f"{null['mean_r']:.3f}",
+                over_seeds(shifted["r2_between_by_seed"]),
+                over_seeds(shifted["r2_within_by_seed"]),
+            ]
+        )
+    header = [
+        "model",
+        "mean r, held-out European (5-fold in European)",
+        "mean r, African (n = 87)",
+        "African genes at threshold",
+        "African mean r, shuffled genotype",
+        "R2 between, African",
+        "R2 within, African",
+    ]
+    return table(header, rows)
+
+
+def render(results: Path) -> str:
+    """All tables available in the results folder, in README order."""
+    main = _load(results, "main.json")
+    shuffled = _load(results, "shuffled.json")
+    parts = []
+    if main:
+        parts.append(
+            "## Held-out individuals, all genes\n\n" + main_tables(main, shuffled)
+        )
+    if shuffled:
+        parts.append("## Shuffled genotype control\n\n" + shuffled_table(shuffled))
+    restricted = _load(results, "restricted.json")
+    if main and restricted:
+        parts.append(
+            "## Genes with a plausible cis signal\n\n"
+            + restricted_table(restricted, main)
+        )
+    sizes = _load(results, "sample_size.json")
+    if sizes:
+        parts.append("## Training size\n\n" + sample_size_table(sizes))
+    ancestry = _load(results, "ancestry.json")
+    if ancestry:
+        parts.append("## Ancestry shift\n\n" + ancestry_table(ancestry))
+    return "\n\n".join(parts) + "\n"

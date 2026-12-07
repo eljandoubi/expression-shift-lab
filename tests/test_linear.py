@@ -23,6 +23,14 @@ def test_standardise_drops_rare_snps_and_scales_with_training_statistics():
     assert scaled_test[0, 0] == pytest.approx(1 / np.sqrt(0.5), rel=1e-5)
 
 
+def test_standardise_drops_snps_that_are_constant_in_the_training_rows():
+    train = np.array([[1, 0], [1, 1], [1, 2], [1, 1]], dtype=np.float32)
+    test = np.array([[1, 2]], dtype=np.float32)
+    scaled_train, scaled_test = linear.standardise(train, test, min_maf=0.05)
+    assert scaled_train.shape == (4, 1) and scaled_test.shape == (1, 1)
+    assert np.isfinite(scaled_train).all() and np.isfinite(scaled_test).all()
+
+
 def test_mean_fit_predicts_the_training_mean():
     fit = linear.mean_fit(np.array([1.0, 2.0, 3.0]), 4)
     assert fit.pred.tolist() == [2.0, 2.0, 2.0, 2.0]

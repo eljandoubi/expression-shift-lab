@@ -1,0 +1,72 @@
+import json
+
+from expression_shift import report
+
+
+def scores(mean_r, counts, within=(0.01, 0.03)):
+    return {
+        "mean_r": mean_r,
+        "mean_r_ci": [mean_r - 0.01, mean_r + 0.01],
+        "genes_at_least_threshold_by_seed": counts,
+        "threshold": 0.2,
+        "r2_between_by_seed": [0.98, 1.0],
+        "r2_within_by_seed": list(within),
+        "across_gene_r_by_seed": [1.0, 1.0],
+        "mean_gene_r2_within": 0.02,
+        "r2_vs_gene_mean": 0.01,
+        "r2_vs_gene_mean_ci": [0.0, 0.02],
+    }
+
+
+def models(base):
+    return {
+        "mean": scores(-0.1, [0, 0]),
+        "ridge": scores(base, [10, 12]),
+        "enet": scores(base + 0.01, [11, 11]),
+    }
+
+
+def test_interval_and_seed_formats():
+    assert report.ci(0.1234, [0.1, 0.2]) == "0.123 (0.100 to 0.200)"
+    assert report.over_seeds([0.1, 0.3]) == "0.200 (sd 0.141)"
+    assert report.count_over_seeds([4, 4, 4]) == "4"
+    assert report.count_over_seeds([3, 4, 5]) == "4.0 (3 to 5)"
+
+
+def test_table_has_header_rule_and_rows():
+    text = report.table(["a", "b"], [["1", "2"], ["3", "4"]])
+    assert text.splitlines() == ["| a | b |", "|---|---|", "| 1 | 2 |", "| 3 | 4 |"]
+
+
+def test_render_prints_the_main_tables_with_numbers_from_the_json(tmp_path):
+    main = {
+        "scale": {
+            "genes": 5,
+            "individuals": 20,
+            "european": 15,
+            "african": 5,
+            "seeds": [0, 1],
+            "folds": 5,
+        },
+        "observed_variance": {"between_share": 0.94},
+        "all_individuals": models(0.12),
+        "european_only": models(0.11),
+    }
+    shuffled = {
+        "all_individuals": models(-0.09),
+        "null_r_spread": {
+            m: {"sd": 0.05, "p95": -0.01} for m in ("mean", "ridge", "enet")
+        },
+    }
+    (tmp_path / "main.json").write_text(json.dumps(main))
+    (tmp_path / "shuffled.json").write_text(json.dumps(shuffled))
+    text = report.render(tmp_path)
+    assert "Scale: 5 genes, 20 individuals (15 European, 5 African), 2 seeds" in text
+    assert "| ridge | 0.120 (0.110 to 0.130) | 0.110 | 11.0 (10 to 12) | " in text
+    assert "0.940 between genes and 0.060 within genes" in text
+    assert "## Shuffled genotype control" in text
+    assert "| elastic net | -0.080 | 0.050 | -0.010 | 11 |" in text
+
+
+def test_render_skips_tables_without_a_results_file(tmp_path):
+    assert report.render(tmp_path).strip() == ""

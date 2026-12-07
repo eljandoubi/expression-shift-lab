@@ -26,12 +26,13 @@ class Fit:
 
 
 def standardise(x_train, x_test, min_maf: float = MIN_MAF):
-    """Drop SNPs rarer than min_maf in x_train, then scale both blocks with it."""
+    """Drop rare or constant SNPs of x_train and scale both blocks with its moments."""
     freq = x_train.mean(axis=0) / 2
-    keep = np.minimum(freq, 1 - freq) >= min_maf
+    spread = x_train.std(axis=0)
+    keep = (np.minimum(freq, 1 - freq) >= min_maf) & (spread > 0)
     train, test = x_train[:, keep], x_test[:, keep]
-    mean, sd = train.mean(axis=0), train.std(axis=0)
-    return (train - mean) / sd, (test - mean) / sd
+    mean = train.mean(axis=0)
+    return (train - mean) / spread[keep], (test - mean) / spread[keep]
 
 
 def mean_fit(y_train, n_test: int) -> Fit:
