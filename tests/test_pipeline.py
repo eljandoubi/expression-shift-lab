@@ -92,6 +92,27 @@ def test_shuffled_genotype_rows_remove_the_signal(dataset):
     assert metrics.pearson_by_gene(y, pred)[:2].max() < 0.5
 
 
+def raising_fitter(x_train, y_train, x_test, pairs, seed):
+    raise ValueError("input contains nan")
+
+
+def test_a_failing_fit_falls_back_to_the_gene_mean_and_is_recorded(dataset):
+    dataset_path, dosage_path, y = dataset
+    jobs = experiments.cv_jobs(LABELS, seeds=[0], n_folds=3)
+    result = pipeline.run(
+        dataset_path,
+        dosage_path,
+        jobs,
+        ("bad",),
+        genes=[0, 1],
+        extra_fitters={"bad": raising_fitter},
+    )
+    assert len(result.failures) == 6
+    assert result.failures[0][2] == "bad"
+    expected = y[jobs[0].train, 0].mean()
+    assert result.pred[("bad", 0, "heldout")][:, 0] == pytest.approx(expected, abs=1e-5)
+
+
 def test_worker_processes_give_the_same_predictions_as_one_process(dataset):
     dataset_path, dosage_path, _ = dataset
     jobs = experiments.cv_jobs(LABELS, seeds=[0], n_folds=2)
