@@ -1,0 +1,47 @@
+{
+  "expression_rows_on_chromosome": 633,
+  "genes_kept": 425,
+  "genes_without_refgene_start": 208,
+  "samples_in_expression_file": 462,
+  "individuals_kept": 445,
+  "samples_missing_from_panel": [
+    "HG00104",
+    "HG00124",
+    "HG00134",
+    "HG00135",
+    "HG00152",
+    "HG00156",
+    "HG00247",
+    "HG00249",
+    "HG00312",
+    "HG00359",
+    "HG00377",
+    "NA07346",
+    "NA11993",
+    "NA18487",
+    "NA19150",
+    "NA20537",
+    "NA20816"
+  ],
+  "individuals_by_super_population": {
+    "AFR": 87,
+    "EUR": 358
+  },
+  "stored_cis_snps": 112833,
+  "stored_sequence_snps": 8642,
+  "share_of_values_changed_by_clipping": 0.02247191011235955,
+  "stored_snps_per_gene": {
+    "min": 217,
+    "median": 893.0,
+    "max": 1593
+  },
+  "start_difference_bp": {
+    "median": 27.0,
+    "max": 994
+  },
+  "phenotype_variance_split": {
+    "between": 555016.2108847098,
+    "within": 32708.076026753086,
+    "between_share": 0.944347925115301
+  }
+}
