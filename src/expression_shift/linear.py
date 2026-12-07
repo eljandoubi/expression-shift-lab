@@ -12,8 +12,8 @@ from sklearn.linear_model import ElasticNetCV
 MIN_MAF = 0.05
 RIDGE_RATIOS = 10.0 ** np.arange(-2.0, 3.01, 0.5)
 L1_RATIO = 0.5
-N_ALPHAS = 15
-ALPHA_EPS = 0.01
+N_ALPHAS = 12
+ALPHA_EPS = 0.05
 
 
 @dataclass
