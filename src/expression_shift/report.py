@@ -174,8 +174,9 @@ def sample_size_table(sizes) -> str:
     rows = []
     for key in order:
         models = sizes["sizes"][key]
+        label = f"all ({sizes['full_training_size']})" if key == "all" else key
         rows.append(
-            [key]
+            [label]
             + [
                 ci(models[m]["mean_r"], models[m]["mean_r_ci"])
                 for m in ("mean", "ridge", "enet")
@@ -184,7 +185,7 @@ def sample_size_table(sizes) -> str:
     header = ["training individuals"] + [
         MODEL_NAMES[m] for m in ("mean", "ridge", "enet")
     ]
-    return f"Genes: {sizes['genes']} (every second gene).\n\n" + table(header, rows)
+    return f"Genes: {sizes['genes']}.\n\n" + table(header, rows)
 
 
 def ancestry_table(ancestry) -> str:
@@ -207,13 +208,74 @@ def ancestry_table(ancestry) -> str:
     header = [
         "model",
         "mean r, held-out European (5-fold in European)",
-        "mean r, African (n = 87)",
+        f"mean r, African (n = {ancestry['african_individuals']})",
         "African genes at threshold",
         "African mean r, shuffled genotype",
         "R2 between, African",
         "R2 within, African",
     ]
     return table(header, rows)
+
+
+def mlp_table(mlp) -> str:
+    rows = []
+    entries = [(MODEL_NAMES[m], mlp["models"][m]) for m in ("mean", "ridge", "enet")]
+    entries.append((MODEL_NAMES["mlp"], mlp["models"]["mlp"]))
+    if "shuffled" in mlp:
+        entries.append(("MLP, shuffled genotype", mlp["shuffled"]))
+    for name, s in entries:
+        rows.append(
+            [
+                name,
+                ci(s["mean_r"], s["mean_r_ci"]),
+                count_over_seeds(s["genes_at_least_threshold_by_seed"]),
+                f"{s['mean_gene_r2_within']:.3f}",
+                ci(s["r2_vs_gene_mean"], s["r2_vs_gene_mean_ci"]),
+            ]
+        )
+    threshold = mlp["models"]["mean"]["threshold"]
+    header = [
+        "model",
+        "mean r (95% CI over genes)",
+        f"genes with r >= {threshold}",
+        "mean per-gene R2, within",
+        "R2 against the gene-mean model",
+    ]
+    head = f"Genes: {mlp['genes']} of {mlp['genes_total']} (a regular subset)."
+    return head + "\n\n" + table(header, rows)
+
+
+def cnn_table(cnn) -> str:
+    names = {**MODEL_NAMES, "cnn_shuffled": "sequence CNN, shuffled genotype"}
+    rows = []
+    for model in ("mean", "ridge", "enet", "cnn", "cnn_shuffled"):
+        if model not in cnn["models"]:
+            continue
+        s = cnn["models"][model]
+        rows.append(
+            [
+                names[model],
+                over_seeds(s["mean_r_by_seed"]),
+                count_over_seeds(s["genes_at_least_threshold_by_seed"]),
+                over_seeds(s["mean_gene_r2_within_by_seed"]),
+                over_seeds(s["across_gene_r_by_seed"]),
+            ]
+        )
+    header = [
+        "model",
+        "mean r over genes",
+        "genes at threshold",
+        "mean per-gene R2, within",
+        "across-gene r of the gene means",
+    ]
+    sizes = cnn["models"]["mean"]["n_individuals_by_seed"]
+    head = (
+        f"{cnn['parameters']} parameters, {cnn['window']} bp window, {cnn['steps']} "
+        f"steps of {cnn['batch']} cells. One held-out fold per seed (seeds "
+        f"{', '.join(str(s) for s in cnn['seeds'])}; {count_over_seeds(sizes)} "
+        f"individuals each); every model is scored on the same rows."
+    )
+    return head + "\n\n" + table(header, rows)
 
 
 def render(results: Path) -> str:
@@ -239,4 +301,10 @@ def render(results: Path) -> str:
     ancestry = _load(results, "ancestry.json")
     if ancestry:
         parts.append("## Ancestry shift\n\n" + ancestry_table(ancestry))
+    mlp = _load(results, "mlp.json")
+    if mlp:
+        parts.append("## Small MLP\n\n" + mlp_table(mlp))
+    cnn = _load(results, "cnn.json")
+    if cnn:
+        parts.append("## Sequence CNN\n\n" + cnn_table(cnn))
     return "\n\n".join(parts) + "\n"

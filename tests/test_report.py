@@ -70,3 +70,55 @@ def test_render_prints_the_main_tables_with_numbers_from_the_json(tmp_path):
 
 def test_render_skips_tables_without_a_results_file(tmp_path):
     assert report.render(tmp_path).strip() == ""
+
+
+def test_sample_size_table_labels_the_full_training_size():
+    sizes = {
+        "genes": 7,
+        "full_training_size": 356,
+        "sizes": {"50": models(0.02), "all": models(0.12)},
+    }
+    text = report.sample_size_table(sizes)
+    assert text.startswith("Genes: 7.")
+    assert "| 50 | -0.100 (-0.110 to -0.090) | 0.020 (0.010 to 0.030) |" in text
+    assert "| all (356) | -0.100" in text
+
+
+def test_mlp_table_adds_the_shuffled_row_when_it_exists():
+    mlp = {
+        "genes": 107,
+        "genes_total": 425,
+        "models": {**models(0.12), "mlp": scores(0.05, [3, 4])},
+        "shuffled": scores(-0.09, [0, 1]),
+    }
+    text = report.mlp_table(mlp)
+    assert "Genes: 107 of 425" in text
+    assert "| MLP | 0.050 (0.040 to 0.060) | 3.5 (3 to 4) | 0.020 |" in text
+    assert "| MLP, shuffled genotype | -0.090 (-0.100 to -0.080) |" in text
+    assert "genes with r >= 0.2" in text
+
+
+def test_cnn_table_lists_models_that_ran_and_skips_the_others():
+    def by_seed(mean_r):
+        s = scores(mean_r, [2, 4])
+        return {
+            "mean_r_by_seed": [mean_r, mean_r + 0.02],
+            "genes_at_least_threshold_by_seed": s["genes_at_least_threshold_by_seed"],
+            "mean_gene_r2_within_by_seed": [0.01, 0.03],
+            "across_gene_r_by_seed": [0.5, 0.7],
+            "n_individuals_by_seed": [89, 89],
+        }
+
+    cnn = {
+        "parameters": 17745,
+        "window": 1024,
+        "steps": 800,
+        "batch": 128,
+        "seeds": [0, 1],
+        "models": {m: by_seed(0.1) for m in ("mean", "ridge", "enet", "cnn")},
+    }
+    text = report.cnn_table(cnn)
+    assert text.startswith("17745 parameters, 1024 bp window, 800 steps of 128 cells.")
+    assert "seeds 0, 1; 89 individuals each" in text
+    assert "| sequence CNN | 0.110 (sd 0.014) | 3.0 (2 to 4) |" in text
+    assert "shuffled" not in text.split("\n\n", 1)[1]
