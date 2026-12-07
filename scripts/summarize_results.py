@@ -179,9 +179,10 @@ def mlp_section(ctx):
     y, n = ctx["y"], ctx["n"]
     result = load(ctx["work"], "mlp")
     cols = np.searchsorted(ctx["main"].genes, result.genes)
+    models = (*MODELS, "mlp")
     preds = columns(ctx["main_preds"], cols)
     preds["mlp"] = pipeline.pooled(result, "mlp", "heldout", n)
-    summaries, _ = score_models(y[:, cols], preds, models=(*MODELS, "mlp"))
+    summaries, _ = score_models(y[:, cols], preds, models=models)
     out = {
         "genes": int(len(cols)),
         "genes_total": int(len(ctx["main"].genes)),
@@ -189,10 +190,11 @@ def mlp_section(ctx):
     }
     path = ctx["work"] / "mlp-shuffled.pkl"
     if path.exists():
-        null = load(ctx["work"], "mlp-shuffled")
-        preds["mlp"] = pipeline.pooled(null, "mlp", "heldout", n)
-        shuffled, _ = score_models(y[:, cols], preds, models=("mlp",))
-        out["shuffled"] = shuffled["mlp"]
+        null = columns(ctx["shuffled_preds"], cols)
+        null["mlp"] = pipeline.pooled(
+            load(ctx["work"], "mlp-shuffled"), "mlp", "heldout", n
+        )
+        out["shuffled"], _ = score_models(y[:, cols], null, models=models)
     return out
 
 

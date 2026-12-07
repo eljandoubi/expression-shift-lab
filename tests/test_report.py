@@ -119,12 +119,13 @@ def test_mlp_table_adds_the_shuffled_row_when_it_exists():
         "genes": 107,
         "genes_total": 425,
         "models": {**models(0.12), "mlp": scores(0.05, [3, 4])},
-        "shuffled": scores(-0.09, [0, 1]),
+        "shuffled": {**models(-0.09), "mlp": scores(-0.01, [0, 1])},
     }
     text = report.mlp_table(mlp)
     assert "Genes: 107 of 425" in text
     assert "| MLP | 0.050 (0.040 to 0.060) | 3.5 (3 to 4) | 0.020 |" in text
-    assert "| MLP, shuffled genotype | -0.090 (-0.100 to -0.080) |" in text
+    assert "| MLP, shuffled genotype | -0.010 (-0.020 to 0.000) |" in text
+    assert "| ridge, shuffled genotype | -0.090 (-0.100 to -0.080) |" in text
     assert "genes with r >= 0.2" in text
 
 

@@ -239,8 +239,9 @@ def mlp_table(mlp) -> str:
     rows = []
     entries = [(MODEL_NAMES[m], mlp["models"][m]) for m in ("mean", "ridge", "enet")]
     entries.append((MODEL_NAMES["mlp"], mlp["models"]["mlp"]))
-    if "shuffled" in mlp:
-        entries.append(("MLP, shuffled genotype", mlp["shuffled"]))
+    for m in ("ridge", "enet", "mlp"):
+        if "shuffled" in mlp:
+            entries.append((f"{MODEL_NAMES[m]}, shuffled genotype", mlp["shuffled"][m]))
     for name, s in entries:
         rows.append(
             [
