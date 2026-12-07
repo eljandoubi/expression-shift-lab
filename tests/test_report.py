@@ -28,7 +28,11 @@ def models(base):
 
 def test_interval_and_seed_formats():
     assert report.ci(0.1234, [0.1, 0.2]) == "0.123 (0.100 to 0.200)"
+    assert report.ci(float("nan"), [float("nan")] * 2) == "n/a"
+    assert report.ci(0.0, [0.0, 0.0]) == "0.000"
+    assert report.ci(0.5004, [0.4996, 0.5004]) == "0.500"
     assert report.over_seeds([0.1, 0.3]) == "0.200 (sd 0.141)"
+    assert report.over_seeds([float("nan"), 0.3]) == "n/a"
     assert report.count_over_seeds([4, 4, 4]) == "4"
     assert report.count_over_seeds([3, 4, 5]) == "4.0 (3 to 5)"
 
@@ -115,10 +119,12 @@ def test_cnn_table_lists_models_that_ran_and_skips_the_others():
         "steps": 800,
         "batch": 128,
         "seeds": [0, 1],
-        "models": {m: by_seed(0.1) for m in ("mean", "ridge", "enet", "cnn")},
+        "models": {m: by_seed(0.1) for m in ("ridge", "enet", "cnn")},
     }
+    cnn["models"]["mean"] = {**by_seed(0.1), "mean_r_by_seed": [float("nan")] * 2}
     text = report.cnn_table(cnn)
     assert text.startswith("17745 parameters, 1024 bp window, 800 steps of 128 cells.")
     assert "seeds 0, 1; 89 individuals each" in text
+    assert "| gene mean | n/a | 3.0 (2 to 4) |" in text
     assert "| sequence CNN | 0.110 (sd 0.014) | 3.0 (2 to 4) |" in text
     assert "shuffled" not in text.split("\n\n", 1)[1]

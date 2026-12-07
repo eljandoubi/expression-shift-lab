@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import statistics
 from pathlib import Path
 
@@ -26,12 +27,19 @@ def table(header: list[str], rows: list[list[str]]) -> str:
 
 
 def ci(value: float, interval) -> str:
-    """Value with its interval, three decimals."""
-    return f"{value:.3f} ({interval[0]:.3f} to {interval[1]:.3f})"
+    """Value with its interval; n/a when undefined, a bare value when the ends match."""
+    if math.isnan(value):
+        return "n/a"
+    low, high = f"{interval[0]:.3f}", f"{interval[1]:.3f}"
+    if low == high:
+        return f"{value:.3f}"
+    return f"{value:.3f} ({low} to {high})"
 
 
 def over_seeds(values) -> str:
-    """Mean over seeds with the sample standard deviation."""
+    """Mean over seeds with the sample standard deviation, n/a when undefined."""
+    if any(math.isnan(v) for v in values):
+        return "n/a"
     spread = statistics.stdev(values) if len(values) > 1 else 0.0
     return f"{statistics.fmean(values):.3f} (sd {spread:.3f})"
 
