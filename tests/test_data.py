@@ -51,14 +51,16 @@ def test_refgene_start_is_txstart_plus_one_on_plus_and_txend_on_minus(tmp_path):
     ]
     path = tmp_path / "refGene.txt"
     path.write_text("\n".join("\t".join(r) for r in rows) + "\n")
-    assert data.read_refgene_starts(path, "chr22").tolist() == [1000, 7000]
+    starts, strands = data.read_refgene_starts(path, "chr22")
+    assert starts.tolist() == [1000, 7000]
+    assert strands.tolist() == [1, -1]
 
 
 def test_match_starts_picks_nearest_within_distance_and_flags_the_rest():
     starts = np.array([1000, 5000, 9000])
     coords = np.array([1010, 4000, 5100, 20000, 100])
     matched = data.match_starts(coords, starts, max_distance=200)
-    assert matched.tolist() == [1000, -1, 5000, -1, -1]
+    assert matched.tolist() == [0, -1, 1, -1, -1]
 
 
 def test_phenotype_clips_each_gene_to_its_first_and_ninety_ninth_percentile():

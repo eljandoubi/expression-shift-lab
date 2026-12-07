@@ -44,26 +44,31 @@ def read_expression(path, chrom: str):
     return ids, np.asarray(coords), samples, np.vstack(rows)
 
 
-def read_refgene_starts(path, chrom: str) -> np.ndarray:
-    """Sorted unique transcript starts (1-based, strand aware) on one chromosome."""
-    starts = []
+def read_refgene_starts(path, chrom: str):
+    """Sorted unique (start, strand) pairs of transcripts, strand as +1 or -1."""
+    pairs = []
     with open_text(path) as handle:
         for line in handle:
             fields = line.split("\t")
             if fields[2] != chrom:
                 continue
             tx_start, tx_end = int(fields[4]), int(fields[5])
-            starts.append(tx_start + 1 if fields[3] == "+" else tx_end)
-    return np.unique(np.asarray(starts))
+            if fields[3] == "+":
+                pairs.append((tx_start + 1, 1))
+            else:
+                pairs.append((tx_end, -1))
+    table = np.unique(np.asarray(pairs, dtype=np.int64), axis=0)
+    return table[:, 0], table[:, 1]
 
 
 def match_starts(coords: np.ndarray, starts: np.ndarray, max_distance: int):
-    """Nearest refGene start to each coordinate, or -1 when none is close enough."""
+    """Index of the nearest refGene start to each coordinate, -1 when too far."""
     idx = np.searchsorted(starts, coords)
-    left = starts[np.clip(idx - 1, 0, len(starts) - 1)]
-    right = starts[np.clip(idx, 0, len(starts) - 1)]
-    nearest = np.where(np.abs(coords - left) <= np.abs(right - coords), left, right)
-    return np.where(np.abs(nearest - coords) <= max_distance, nearest, -1)
+    left = np.clip(idx - 1, 0, len(starts) - 1)
+    right = np.clip(idx, 0, len(starts) - 1)
+    pick_left = np.abs(coords - starts[left]) <= np.abs(starts[right] - coords)
+    nearest = np.where(pick_left, left, right)
+    return np.where(np.abs(starts[nearest] - coords) <= max_distance, nearest, -1)
 
 
 def make_phenotype(values: np.ndarray, lower: float = 0.01, upper: float = 0.99):
