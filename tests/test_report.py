@@ -108,6 +108,10 @@ def test_sample_size_table_labels_the_full_training_size():
     assert text.startswith("Genes: 7.")
     assert "| 50 | -0.100 (-0.110 to -0.090) | 0.020 (0.010 to 0.030) |" in text
     assert "| all (356) | -0.100" in text
+    assert "R2 against the gene mean, ridge" in text
+    assert text.splitlines()[4].endswith(
+        "| 0.010 (0.000 to 0.020) | 0.010 (0.000 to 0.020) |"
+    )
 
 
 def test_mlp_table_adds_the_shuffled_row_when_it_exists():

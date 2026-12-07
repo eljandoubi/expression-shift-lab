@@ -44,15 +44,15 @@ def plot_correlations(per_gene, path, threshold: float = 0.2):
 
 
 def plot_sample_size(sizes, path):
-    """Mean per-gene correlation against the number of training individuals."""
+    """R2 against the gene-mean model, averaged over genes, by training size."""
     keys = [k for k in ("50", "100", "200", "all") if k in sizes["sizes"]]
     x = [int(k) if k != "all" else sizes["full_training_size"] for k in keys]
     fig, ax = plt.subplots(figsize=(6.0, 3.6))
     for model, offset in (("ridge", 0.98), ("enet", 1.02)):
         stats = [sizes["sizes"][k][model] for k in keys]
-        mean = np.array([s["mean_r"] for s in stats])
-        low = np.array([s["mean_r_ci"][0] for s in stats])
-        high = np.array([s["mean_r_ci"][1] for s in stats])
+        mean = np.array([s["r2_vs_gene_mean"] for s in stats])
+        low = np.array([s["r2_vs_gene_mean_ci"][0] for s in stats])
+        high = np.array([s["r2_vs_gene_mean_ci"][1] for s in stats])
         ax.errorbar(
             np.array(x) * offset,
             mean,
@@ -61,12 +61,12 @@ def plot_sample_size(sizes, path):
             capsize=3,
             label=NAMES[model],
         )
-    gene_mean = [sizes["sizes"][k]["mean"]["mean_r"] for k in keys]
-    ax.plot(x, gene_mean, marker="s", linestyle="--", color="grey", label="gene mean")
+    ax.axhline(0, color="grey", linestyle="--", linewidth=1)
     ax.set_xscale("log")
+    ax.minorticks_off()
     ax.set_xticks(x, [str(v) for v in x])
     ax.set_xlabel("training individuals")
-    ax.set_ylabel("mean correlation over genes")
+    ax.set_ylabel("R2 against the gene-mean model")
     ax.legend(frameon=False)
     fig.tight_layout()
     fig.savefig(path, dpi=100)

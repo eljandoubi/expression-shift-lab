@@ -189,10 +189,16 @@ def sample_size_table(sizes) -> str:
                 ci(models[m]["mean_r"], models[m]["mean_r_ci"])
                 for m in ("mean", "ridge", "enet")
             ]
+            + [
+                ci(models[m]["r2_vs_gene_mean"], models[m]["r2_vs_gene_mean_ci"])
+                for m in ("ridge", "enet")
+            ]
         )
-    header = ["training individuals"] + [
-        MODEL_NAMES[m] for m in ("mean", "ridge", "enet")
-    ]
+    header = (
+        ["training individuals"]
+        + [f"mean r, {MODEL_NAMES[m]}" for m in ("mean", "ridge", "enet")]
+        + [f"R2 against the gene mean, {MODEL_NAMES[m]}" for m in ("ridge", "enet")]
+    )
     return f"Genes: {sizes['genes']}.\n\n" + table(header, rows)
 
 

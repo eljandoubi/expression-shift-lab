@@ -26,7 +26,10 @@ def test_correlation_plot_is_written_and_small(tmp_path):
 
 def test_sample_size_plot_is_written_from_interval_summaries(tmp_path):
     def stats(mean):
-        return {"mean_r": mean, "mean_r_ci": [mean - 0.01, mean + 0.01]}
+        return {
+            "r2_vs_gene_mean": mean,
+            "r2_vs_gene_mean_ci": [mean - 0.01, mean + 0.01],
+        }
 
     sizes = {
         "full_training_size": 356,
