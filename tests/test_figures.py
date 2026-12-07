@@ -56,10 +56,11 @@ def test_variance_parts_are_seed_averages_and_include_the_cnn_when_present(tmp_p
     (tmp_path / "main.json").write_text(json.dumps(main))
     parts = figures.variance_parts_from_results(tmp_path)
     assert parts["ridge"] == pytest.approx((0.99, 0.03))
-    assert "sequence CNN" not in parts
+    assert "sequence CNN\n(one fold)" not in parts
     cnn = {"models": {"cnn": entry([0.4, 0.6], [0.0, 0.0])}}
     (tmp_path / "cnn.json").write_text(json.dumps(cnn))
-    assert figures.variance_parts_from_results(tmp_path)["sequence CNN"] == (0.5, 0.0)
+    with_cnn = figures.variance_parts_from_results(tmp_path)
+    assert with_cnn["sequence CNN\n(one fold)"] == (0.5, 0.0)
     out = tmp_path / "v.png"
     figures.plot_variance_parts(parts, out)
     assert out.stat().st_size < 300_000

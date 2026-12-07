@@ -276,6 +276,8 @@ def cnn_table(cnn) -> str:
                 names[model],
                 over_seeds(s["mean_r_by_seed"]),
                 count_over_seeds(s["genes_at_least_threshold_by_seed"]),
+                over_seeds(s["r2_between_by_seed"]),
+                over_seeds(s["r2_within_by_seed"]),
                 over_seeds(s["mean_gene_r2_within_by_seed"]),
                 over_seeds(s["across_gene_r_by_seed"]),
             ]
@@ -284,6 +286,8 @@ def cnn_table(cnn) -> str:
         "model",
         "mean r over genes",
         "genes at threshold",
+        "R2 on the between-gene part",
+        "R2 on the within-gene part",
         "mean per-gene R2, within",
         "across-gene r of the gene means",
     ]

@@ -135,6 +135,8 @@ def test_cnn_table_lists_models_that_ran_and_skips_the_others():
         return {
             "mean_r_by_seed": [mean_r, mean_r + 0.02],
             "genes_at_least_threshold_by_seed": s["genes_at_least_threshold_by_seed"],
+            "r2_between_by_seed": [0.9, 0.95],
+            "r2_within_by_seed": [0.01, 0.03],
             "mean_gene_r2_within_by_seed": [0.01, 0.03],
             "across_gene_r_by_seed": [0.5, 0.7],
             "n_individuals_by_seed": [89, 89],
@@ -153,5 +155,8 @@ def test_cnn_table_lists_models_that_ran_and_skips_the_others():
     assert text.startswith("17745 parameters, 1024 bp window, 800 steps of 128 cells.")
     assert "seeds 0, 1; 89 individuals each" in text
     assert "| gene mean | n/a | 3.0 (2 to 4) |" in text
-    assert "| sequence CNN | 0.110 (sd 0.014) | 3.0 (2 to 4) |" in text
+    assert (
+        "| sequence CNN | 0.110 (sd 0.014) | 3.0 (2 to 4) | 0.925 (sd 0.035) "
+        "| 0.020 (sd 0.014) | 0.020 (sd 0.014) | 0.600 (sd 0.141) |"
+    ) in text
     assert "shuffled" not in text.split("\n\n", 1)[1]

@@ -105,7 +105,7 @@ def variance_parts_from_results(results: Path) -> dict[str, tuple[float, float]]
     cnn_path = results / "cnn.json"
     if cnn_path.exists():
         cnn = json.loads(cnn_path.read_text())["models"]["cnn"]
-        parts["sequence CNN"] = (
+        parts["sequence CNN\n(one fold)"] = (
             statistics.fmean(cnn["r2_between_by_seed"]),
             statistics.fmean(cnn["r2_within_by_seed"]),
         )
