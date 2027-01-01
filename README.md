@@ -104,7 +104,11 @@ Genes selected per seed: [145, 141, 142] of 425 (inner-CV R2 of the elastic net 
 About a third of the genes (141 to 145 per seed) pass the selection. On them the
 mean correlation is 0.241 for ridge and 0.255 for elastic net, and the mean
 per-gene within-gene R2 is 0.081 and 0.090, against 0.063 and 0.024 to 0.026 over
-all genes. The selection never sees held-out rows. When the threshold is set on
+all genes. Each fold chooses genes from its own training individuals only. The
+rule that a gene needs at least 3 selecting folds goes beyond that: the other
+folds chose on training sets that contain this fold's held-out individuals. The
+numbers for the selected genes can be somewhat high for that reason, and the
+size of the effect was not measured. When the threshold is set on
 two seeds of the shuffled runs and applied to the shuffled genes of the third,
 4.1% to 5.5% of them pass (`results/restricted.json`, key
 `null_exceedance_leave_one_seed_out`).
@@ -406,10 +410,24 @@ their own means before the within part is scored, so a constant offset of a
 gene counts in the between part only. "Across-gene r" is the correlation of the
 per-gene predicted means with the observed means.
 
-- Shuffled genotype: the rows of the genotype matrix are permuted across
-  individuals (one permutation per seed) before any fit, with the same folds.
-  Expression stays with its person, so everything is kept except the link
-  between genotype and expression.
+Two steps are fitted on all 445 individuals before any split: the clip of each
+gene at its 1st and 99th percentile, and the prefilter that stores only SNPs
+with a minor allele frequency of at least 0.01. Everything else fitted here uses
+the training individuals of the fold: the 0.05 frequency filter, the
+standardization, every model and its penalties. Two more steps involve the
+held-out individuals. The producer fitted the PEER correction of the expression
+file across all samples, and the selection threshold is a quantile of inner-CV
+values from the shuffled runs, which cover the same individuals. Neither uses
+the link between genotype and expression of a held-out person.
+
+- Shuffled genotype: the rows of the genotype matrix are permuted across all 445
+  individuals, so across both super populations (one permutation per seed),
+  before any fit, with the same folds. Expression stays with its person, so the
+  distributions are kept and the link between genotype and expression is cut.
+  The permutation also cuts the link between a person's ancestry and genotype.
+  The null therefore removes the population contrast as well as the cis link,
+  and a gene whose expression differs between the two populations can score
+  above it without a cis effect.
 - Training size: 50, 100, 200 and all training individuals, same test folds.
 - Ancestry shift: 5-fold CV inside the European individuals, with each fold
   scored on its own and the five scores averaged, and one fit on all European
@@ -424,7 +442,12 @@ per-gene predicted means with the observed means.
   the shuffled-genotype runs. A gene is selected in a fold when its value is
   above the threshold. Its held-out correlation uses only the individuals of
   folds that selected it, and a gene needs at least 3 selecting folds and 100
-  such individuals.
+  such individuals. The decision of each fold uses only its training
+  individuals. The count of selecting folds does not: the other folds decided on
+  training sets that contain this fold's held-out individuals, so whether a gene
+  is scored on a fold depends a little on that fold's own values. Scoring each
+  fold on the genes it chose itself, with no count, would avoid this. It was not
+  run.
 
 ## Limits
 
@@ -436,7 +459,9 @@ per-gene predicted means with the observed means.
   populations. No shuffled European-to-African fit was run, so the African
   correlations have no no-signal reference on their own protocol: the pooled
   shuffled run on the African rows is a different protocol, and the shuffled
-  run scored fold by fold covers the European folds only.
+  run scored fold by fold covers the European folds only. The shuffled control
+  permutes genotypes across both populations, so its null removes the
+  population contrast as well as the cis link.
 - The models are small: ridge, elastic net and a 16-unit MLP on a 100 kb cis
   window, and a CNN of 17,745 parameters on a 1,024 bp window trained for 800
   steps. A larger sequence model trained for longer could do better. This study
@@ -444,9 +469,13 @@ per-gene predicted means with the observed means.
 - Only the cis window is used: no trans effects, no variants beyond 100 kb, no
   variants rarer than 5% in the training rows, no indels or structural variants.
 - The expression values come from one processing pipeline (RPKM with PEER
-  correction) and are transformed and clipped with the quantiles of all 445
-  individuals before any split. A clip fitted on training rows only would give
-  slightly different values.
+  correction, fitted by the producer across all samples). Here they are
+  transformed and clipped with the quantiles of all 445 individuals, and the SNP
+  table is prefiltered at a minor allele frequency of 0.01 on all 445, both
+  before any split. Fits on training rows only would give slightly different
+  values. In the selected-genes table a gene needs at least 3 selecting folds,
+  which trained on rows that are held out in the fold being scored, so the
+  numbers for selected genes can be somewhat high. Neither effect was measured.
 - The three seeds change the folds and the initial values, not the people, so
   the intervals over genes do not capture the uncertainty from having sampled
   these 445 individuals.
