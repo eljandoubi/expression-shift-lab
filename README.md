@@ -492,9 +492,9 @@ the link between genotype and expression of a held-out person.
   the intervals over genes do not capture the uncertainty from having sampled
   these 445 individuals. Tables scored on one fold (89 individuals for the CNN,
   87 for the African group, 71 to 72 for each European fold) have a wider
-  no-signal spread of r, about 1/sqrt(n - 3), than the pooled tables, so more
-  genes pass r >= 0.2 by chance there. Each such count is read against the
-  shuffled count of its own table.
+  no-signal spread of r, about 1/sqrt(n - 3), than the pooled tables, and no
+  pooling pulls r down there. More genes reach r >= 0.2, some of them by chance.
+  Each such count is read against the shuffled count of its own table.
 
 ## License
 
