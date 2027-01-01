@@ -1,10 +1,9 @@
 """Turn the downloaded files into processed arrays and a summary of the data."""
 
 import argparse
-import json
 from pathlib import Path
 
-from expression_shift import download, prepare
+from expression_shift import download, prepare, summarize
 
 
 def main():
@@ -18,7 +17,7 @@ def main():
     paths = {source.name: args.raw / source.filename for source in download.SOURCES}
     summary = prepare.build(paths, args.out)
     args.summary.parent.mkdir(parents=True, exist_ok=True)
-    args.summary.write_text(json.dumps(summary, indent=2) + "\n")
+    args.summary.write_text(summarize.to_json(summary))
     print(args.summary)
 
 
