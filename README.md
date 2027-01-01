@@ -298,7 +298,9 @@ download nothing.
 
 ### Data
 
-All files are public.
+All files are public and none is committed. The terms and citations below were
+read on the producers' own pages on 2027-01-01. Where a page could not be read,
+the text says "terms not read".
 
 - Expression: GEUVADIS (E-GEUV-1) RPKM of 462 lymphoblastoid cell lines,
   `GD462.GeneQuantRPKM.50FN.samplename.resk10.txt.gz`. Genes with zero counts in
@@ -312,6 +314,32 @@ All files are public.
 - Sequence: UCSC hg19 `chr22.fa.gz` and the `refGene` transcript starts. A gene
   is kept when a refGene start lies within 1 kb of its listed start site: 425
   of the 633 rows, 208 dropped.
+
+Terms and citations:
+
+- GEUVADIS, ArrayExpress study E-GEUV-1 (released 2012-11-06). The study record
+  names no data license of its own, so the EMBL-EBI terms of use apply: EMBL-EBI
+  adds no restriction to the contributed data beyond those of the data owners
+  and expects attribution in publications. The consortium site (geuvadis.org)
+  and the download folder on the EBI server could not be read: terms not read
+  there. Citation, the publication listed on the record: Lappalainen T et al.,
+  Transcriptome and genome sequencing uncovers functional variation in humans,
+  Nature 501 (2013), doi:10.1038/nature12531.
+- 1000 Genomes phase 3. The International Genome Sample Resource says the data
+  are available without embargo and that use should be cited in the usual way.
+  The EMBL-EBI terms of use apply, and restrictions and claimed rights on
+  pieces of data held there vary and can change over time. The release folder
+  on the IGSR server could not be read: terms not read there. Citation it asks
+  for: The 1000 Genomes Project Consortium, A global reference for human genetic
+  variation, Nature 526, 68 to 74 (2015), doi:10.1038/nature15393.
+- UCSC hg19 sequence and refGene. The UCSC license page says that no license is
+  needed for the data files and database tables of the Genome Browser, which are
+  free for public and commercial use with a few exceptions, and that the
+  README.txt in each assembly's download folder lists restrictions that the
+  authors of the sequence set. That README and the refGene track page (behind a
+  bot check) were not read: terms not read for them. Citation it asks for:
+  Casper J et al., The UCSC Genome Browser database: 2026 update, Nucleic Acids
+  Research 54(D1), D1331 to D1335 (2026), doi:10.1093/nar/gkaf1250.
 
 The values are transformed with `arcsinh`, then each gene is clipped to its own
 1st and 99th percentile over the 445 individuals (2.2% of the values change).
