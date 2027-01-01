@@ -209,3 +209,8 @@ def test_cnn_table_lists_models_that_ran_and_skips_the_others():
         "| 0.600 (sd 0.141) |"
     ) in text
     assert "shuffled" not in text.split("\n\n", 1)[1]
+
+
+def test_null_counts_as_undefined_in_intervals_and_seed_means():
+    assert report.ci(None, [None, None]) == "n/a"
+    assert report.over_seeds([None, 0.3]) == "n/a"

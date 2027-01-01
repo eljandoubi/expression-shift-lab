@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pytest
 
@@ -81,3 +83,14 @@ def test_group_scores_use_each_groups_own_gene_mean_baseline():
     )
     assert summary["r2_vs_gene_mean"] == pytest.approx(1.0)
     assert summary["r2_within_by_seed"] == pytest.approx([1.0])
+
+
+def test_to_json_writes_null_for_nan_and_infinity():
+    content = {
+        "a": float("nan"),
+        "b": [1.0, float("inf")],
+        "c": {"d": np.float64("nan"), "e": 2},
+    }
+    text = summarize.to_json(content)
+    assert "NaN" not in text and "Infinity" not in text
+    assert json.loads(text) == {"a": None, "b": [1.0, None], "c": {"d": None, "e": 2}}

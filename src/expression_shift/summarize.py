@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import math
 import warnings
 
 import numpy as np
@@ -19,6 +21,21 @@ def _mean_over_seeds(arrays):
 
 def _spread(values) -> float:
     return float(np.std(values, ddof=1)) if len(values) > 1 else 0.0
+
+
+def _finite_or_none(value):
+    if isinstance(value, dict):
+        return {key: _finite_or_none(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_finite_or_none(item) for item in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
+def to_json(content) -> str:
+    """Strict JSON text in which NaN and infinity are written as null."""
+    return json.dumps(_finite_or_none(content), indent=2, allow_nan=False) + "\n"
 
 
 def r2_against_mean(y, pred, mean_pred) -> np.ndarray:

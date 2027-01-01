@@ -2,7 +2,6 @@
 
 import argparse
 import csv
-import json
 import pickle
 import statistics
 from pathlib import Path
@@ -310,7 +309,7 @@ def main():
         filename, build = SECTIONS[name]
         outputs[filename] = build(ctx)
     for filename, content in outputs.items():
-        (args.out / filename).write_text(json.dumps(content, indent=2) + "\n")
+        (args.out / filename).write_text(summarize.to_json(content))
         print(args.out / filename)
     write_csv(ctx, args.out / "per_gene.csv")
 

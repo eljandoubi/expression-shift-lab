@@ -32,9 +32,13 @@ def fixed(value: float) -> str:
     return "0.000" if text == "-0.000" else text
 
 
+def _undefined(value) -> bool:
+    return value is None or math.isnan(value)
+
+
 def ci(value: float, interval) -> str:
     """Value with its interval; n/a when undefined, a bare value when the ends match."""
-    if math.isnan(value):
+    if _undefined(value):
         return "n/a"
     low, high = fixed(interval[0]), fixed(interval[1])
     if low == high:
@@ -46,7 +50,7 @@ def ci(value: float, interval) -> str:
 
 def over_seeds(values) -> str:
     """Mean over seeds with the sample standard deviation, n/a when undefined."""
-    if any(math.isnan(v) for v in values):
+    if any(_undefined(v) for v in values):
         return "n/a"
     spread = statistics.stdev(values) if len(values) > 1 else 0.0
     return f"{fixed(statistics.fmean(values))} (sd {spread:.3f})"
