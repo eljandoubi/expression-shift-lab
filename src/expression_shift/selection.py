@@ -1,4 +1,4 @@
-"""Pick genes with a plausible cis signal using only the training individuals."""
+"""Pick genes per fold on training rows; a gene must be picked in min_folds folds."""
 
 from __future__ import annotations
 
