@@ -33,12 +33,12 @@ def columns(preds, cols):
     }
 
 
-def score_models(y, preds, rows=None, models=MODELS):
+def score_models(y, preds, rows=None, models=MODELS, groups=None):
     """Summary dict and per-gene arrays per model, compared with the mean model."""
     summaries, arrays = {}, {}
     for model in models:
         summaries[model], arrays[model] = summarize.model_scores(
-            y, preds[model], rows=rows, mean_preds=preds["mean"]
+            y, preds[model], rows=rows, mean_preds=preds["mean"], groups=groups
         )
     return summaries, arrays
 
@@ -157,17 +157,25 @@ def ancestry_section(ctx):
     result = load(ctx["work"], "ancestry")
     cols = np.searchsorted(ctx["main"].genes, result.genes)
     european, african = super_pop == "EUR", super_pop == "AFR"
-    within, _ = score_models(y[:, cols], pooled_models(result, "eur", n), rows=european)
-    shifted, _ = score_models(y[:, cols], pooled_models(result, "afr", n), rows=african)
+    scored = y[:, cols]
+    inside = pooled_models(result, "eur", n)
+    within, _ = score_models(scored, inside, rows=european)
+    folds = pipeline.fold_groups(result, "eur")
+    per_fold, _ = score_models(scored, inside, groups=folds)
+    shifted, _ = score_models(scored, pooled_models(result, "afr", n), rows=african)
     null = columns(ctx["shuffled_preds"], cols)
-    chance, _ = score_models(y[:, cols], null, rows=african)
+    chance, _ = score_models(scored, null, rows=african)
+    null_folds = pipeline.fold_groups(ctx["shuffled"], "heldout", european)
+    null_per_fold, _ = score_models(scored, null, groups=null_folds)
     return {
         "genes": int(len(cols)),
         "european_individuals": int(european.sum()),
         "african_individuals": int(african.sum()),
         "within_european": within,
+        "within_european_per_fold": per_fold,
         "european_to_african": shifted,
         "african_null": chance,
+        "european_null_per_fold": null_per_fold,
         "variance_split": {
             "european": metrics.variance_split(y[european][:, cols]),
             "african": metrics.variance_split(y[african][:, cols]),

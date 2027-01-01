@@ -168,6 +168,18 @@ def run(
     return _assemble(jobs, models, genes, outputs, failures)
 
 
+def fold_groups(result: RunResult, test: str, keep=None):
+    """Per seed, the held-out rows of each fold, only those where keep is true."""
+    groups = {}
+    for job in result.jobs:
+        if test in job.tests:
+            held = job.tests[test]
+            groups.setdefault(job.seed, []).append(
+                held if keep is None else held[keep[held]]
+            )
+    return groups
+
+
 def pooled(result: RunResult, model: str, test: str, n_individuals: int):
     """Per seed, an (individuals, genes) array holding each individual's prediction."""
     out = {}

@@ -32,10 +32,19 @@ def test_interval_and_seed_formats():
     assert report.ci(float("nan"), [float("nan")] * 2) == "n/a"
     assert report.ci(0.0, [0.0, 0.0]) == "0.000"
     assert report.ci(0.5004, [0.4996, 0.5004]) == "0.500"
+    assert report.ci(-0.0002, [-0.0066, 0.0066]) == "0.000 (-0.007 to +0.007)"
+    assert report.ci(-0.005, [-0.012, 0.001]) == "-0.005 (-0.012 to +0.001)"
+    assert report.ci(-0.008, [-0.014, -0.001]) == "-0.008 (-0.014 to -0.001)"
+    assert report.over_seeds([-0.0002, 0.0001]) == "0.000 (sd 0.000)"
     assert report.over_seeds([0.1, 0.3]) == "0.200 (sd 0.141)"
     assert report.over_seeds([float("nan"), 0.3]) == "n/a"
     assert report.count_over_seeds([4, 4, 4]) == "4"
     assert report.count_over_seeds([3, 4, 5]) == "4.0 (3 to 5)"
+    assert report.count_over_seeds([425.0, 425.0]) == "425"
+    assert report.count_over_seeds([99.6, 99.6]) == "99.6"
+    assert report.count_over_seeds([114.2, 114.4]) == "114.3 (114.2 to 114.4)"
+    assert report.count_over_seeds([112.0, 116.6]) == "114.3 (112.0 to 116.6)"
+    assert report.count_over_seeds([3.0, 5.0]) == "4.0 (3 to 5)"
 
 
 def test_table_has_header_rule_and_rows():
@@ -81,26 +90,55 @@ def test_render_skips_tables_without_a_results_file(tmp_path):
     assert report.render(tmp_path).strip() == ""
 
 
-def test_ancestry_table_prints_both_groups_and_the_constant_prediction_count():
+def ancestry_results():
     constant = {**scores(0.0, [0, 0]), "mean_r_ci": [0.0, 0.0]}
     constant["n_constant_by_seed"] = [425, 425]
-    ancestry = {
+    sizes = [72, 72, 72, 71, 71]
+    per_fold = {m: {**s, "group_sizes": sizes} for m, s in models(0.11).items()}
+    null_folds = {m: {**s, "group_sizes": sizes} for m, s in models(0.0).items()}
+    return {
+        "genes": 425,
+        "european_individuals": 358,
         "african_individuals": 87,
-        "within_european": models(0.06),
+        "within_european_per_fold": per_fold,
         "european_to_african": {**models(0.05), "mean": constant},
+        "european_null_per_fold": null_folds,
         "african_null": models(-0.07),
     }
-    text = report.ancestry_table(ancestry)
-    assert "mean r, African (n = 87)" in text
-    assert "African genes with a constant prediction" in text
-    assert (
-        "| gene mean | -0.100 (-0.110 to -0.090) | 0.000 | 0 | 425 | -0.100 |" in text
+
+
+def test_ancestry_tables_score_one_fit_at_a_time_and_name_the_scale():
+    text = report.ancestry_table(ancestry_results())
+    assert text.startswith(
+        "Genes: 425. European: 358 individuals in 5 folds of 71 to 72, one fit per "
+        "fold. African: 87 individuals, one fit on all European individuals."
     )
+    assert "mean r, European per fold (n = 71 to 72)" in text
+    assert "mean r, African (n = 87)" in text
+    assert "| gene mean | -0.100 (-0.110 to -0.090) | 0.000 | 0 | 0 | 0 | 425 |" in text
     assert (
-        "| ridge | 0.060 (0.050 to 0.070) | 0.050 (0.040 to 0.060) "
-        "| 11.0 (10 to 12) | 0 | -0.070 | 0.020 (sd 0.014) | 0.020 (sd 0.014) "
-        "| 0.020 | 0.020 |"
+        "| ridge | 0.110 (0.100 to 0.120) | 0.050 (0.040 to 0.060) "
+        "| 11.0 (10 to 12) | 11.0 (10 to 12) | 0 | 0 |"
     ) in text
+
+
+def test_ancestry_squared_error_table_has_both_r2_kinds_for_both_groups():
+    text = report.ancestry_table(ancestry_results())
+    assert "R2 against the gene-mean model, European per fold" in text
+    assert "R2 against the gene-mean model, African" in text
+    assert (
+        "| ridge | 0.020 (sd 0.014) | 0.020 (sd 0.014) | 0.020 | 0.020 "
+        "| 0.010 (0.000 to 0.020) | 0.010 (0.000 to 0.020) |"
+    ) in text
+
+
+def test_ancestry_references_say_the_pooled_protocol_is_not_comparable():
+    text = report.ancestry_table(ancestry_results())
+    assert (
+        "mean r, African, shuffled genotype (pooled protocol, not comparable)" in text
+    )
+    assert "(pooled protocol, not comparable, n = 87)" in text
+    assert "| ridge | 0.000 | 11.0 (10 to 12) | -0.070 | 11.0 (10 to 12) |" in text
 
 
 def test_sample_size_table_labels_the_full_training_size():

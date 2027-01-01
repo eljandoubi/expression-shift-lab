@@ -133,30 +133,66 @@ trains on a random subset of the training folds and tests on the same folds.
 
 ### Ancestry shift
 
-| model | mean r, held-out European (5-fold in European) | mean r, African (n = 87) | African genes at threshold | African genes with a constant prediction | African mean r, shuffled genotype | R2 within, European | R2 within, African | mean per-gene R2 within, European | mean per-gene R2 within, African |
-|---|---|---|---|---|---|---|---|---|---|
-| gene mean | -0.099 (-0.101 to -0.097) | 0.000 | 0 | 425 | -0.091 | -0.007 (sd 0.001) | 0.000 (sd 0.000) | -0.006 | 0.000 |
-| ridge | 0.058 (0.042 to 0.078) | 0.053 (0.038 to 0.068) | 59.3 (59 to 60) | 0 | -0.067 | 0.031 (sd 0.003) | 0.024 (sd 0.001) | 0.023 | 0.005 |
-| elastic net | 0.052 (0.035 to 0.071) | 0.054 (0.042 to 0.069) | 56.0 (54 to 59) | 164.0 (159 to 169) | -0.066 | 0.036 (sd 0.003) | 0.025 (sd 0.001) | 0.024 | 0.008 |
+Genes: 425. European: 358 individuals in 5 folds of 71 to 72, one fit per fold. African: 87 individuals, one fit on all European individuals.
 
-Trained on all 358 European individuals and applied to the 87 African
-individuals, ridge reaches a mean r of 0.053 and elastic net 0.054, with about
-59 and 56 of the 425 genes at or above 0.2. The elastic net keeps no SNP for
-about 164 genes, so it predicts one value for every African individual there
-and those genes count as r = 0. Inside the European individuals (5-fold CV,
-each fit trains on four fifths of them) the means are 0.058 and 0.052, so the
-correlation holds up on African individuals. The no-signal reference in that
-column comes from the shuffled run restricted to the same 87 individuals (-0.067
-and -0.066). The gene-mean model predicts one constant for every African
-individual, so all 425 genes count as r = 0 for it.
+Correlation. Each European fold is scored on its own and the fold scores are averaged, so no correlation pools predictions from different fits, and none does for the African individuals.
 
-The within-gene R2 is lower for African individuals (0.024 and 0.025, against
-0.031 and 0.036 inside European individuals) and the mean per-gene R2 drops more
-(0.005 and 0.008, against 0.023 and 0.024). R2 depends on the scale of the
-predictions and r does not, so the pattern fits predicted effects that are less
-accurate or on the wrong scale in African individuals. This study does not test
-which. The African group is one population (YRI), so this is one shift and not a
-general result about ancestry.
+| model | mean r, European per fold (n = 71 to 72) | mean r, African (n = 87) | genes with r >= 0.2, European per fold | genes with r >= 0.2, African | genes with a constant prediction, European per fold | genes with a constant prediction, African |
+|---|---|---|---|---|---|---|
+| gene mean | 0.000 | 0.000 | 0 | 0 | 425 | 425 |
+| ridge | 0.118 (0.103 to 0.135) | 0.053 (0.038 to 0.068) | 114.3 (112.0 to 116.6) | 59.3 (59 to 60) | 0 | 0 |
+| elastic net | 0.101 (0.086 to 0.119) | 0.054 (0.042 to 0.069) | 98.8 (95.6 to 101.6) | 56.0 (54 to 59) | 172.1 (171.4 to 172.8) | 164.0 (159 to 169) |
+
+Squared error on the same evaluations. R2 within centres observations and predictions on the means of the individuals scored, which no model knows in advance. R2 against the gene-mean model does not.
+
+| model | R2 within, European per fold | R2 within, African | mean per-gene R2 within, European per fold | mean per-gene R2 within, African | R2 against the gene-mean model, European per fold | R2 against the gene-mean model, African |
+|---|---|---|---|---|---|---|
+| gene mean | 0.000 (sd 0.000) | 0.000 (sd 0.000) | 0.000 | 0.000 | 0.000 | 0.000 |
+| ridge | 0.037 (sd 0.003) | 0.024 (sd 0.001) | 0.029 | 0.005 | 0.029 (0.021 to 0.038) | -0.008 (-0.014 to -0.001) |
+| elastic net | 0.042 (sd 0.002) | 0.025 (sd 0.001) | 0.030 | 0.008 | 0.030 (0.022 to 0.040) | 0.000 (-0.007 to +0.007) |
+
+References without signal (genotype rows shuffled). The European columns are scored fold by fold like the tables above. The African columns pool the predictions of the folds of the main protocol and are not a fit on European individuals applied to African ones.
+
+| model | mean r, European per fold, shuffled genotype | genes with r >= 0.2, European per fold, shuffled genotype | mean r, African, shuffled genotype (pooled protocol, not comparable) | genes with r >= 0.2, African, shuffled genotype (pooled protocol, not comparable, n = 87) |
+|---|---|---|---|---|
+| gene mean | 0.000 | 0 | -0.091 | 1.0 (0 to 2) |
+| ridge | -0.001 | 18.9 (17.0 to 20.6) | -0.067 | 6.3 (5 to 9) |
+| elastic net | 0.001 | 7.3 (7.0 to 7.8) | -0.066 | 4.7 (3 to 7) |
+
+On African individuals the correlation does not hold up. A fit on four fifths
+of the European individuals (286 or 287) reaches a mean r of 0.118 (ridge) and
+0.101 (elastic net) on a held-out European fold. The fit on all 358 European
+individuals reaches 0.053 and 0.054 on the 87 African individuals, about half;
+genes at r >= 0.2 fall from about 114 and 99 to 59 and 56 of 425. Elastic net
+keeps no SNP for about 172 genes per fold and 164 genes on African individuals,
+which count as r = 0 in both columns. Test individuals differ between the two
+evaluations, and the African fit trains on more individuals (358 against 286 or
+287), so the comparison does not isolate ancestry.
+
+The fold-pooled correlation of the first tables gives 0.058 and 0.052 for the
+same European folds (`results/ancestry.json`, key `within_european`). It is
+lower than the per-fold value because pooling the predictions of five fits pulls
+r down, so it cannot be compared with a single fit. For the same reason the
+pooled African no-signal column (-0.067 and -0.066) is not subtracted from the
+African correlation. Scored one fit at a time, a prediction with no signal has a
+mean r near 0. On the European rows of the shuffled runs, scored fold by fold,
+it is -0.001 (ridge) and 0.001 (elastic net). At n = 71 to 72, 18.9 and 7.3
+genes reach r = 0.2 by chance; the elastic net predicts a constant for about 299
+genes under the shuffle. No shuffled European-to-African fit was run.
+
+The squared error agrees. R2 within falls from 0.037 and 0.042 on European
+folds to 0.024 and 0.025 on African individuals, and the mean per-gene R2
+within falls from 0.029 and 0.030 to 0.005 and 0.008. That score centres
+observations and predictions on the means of the individuals scored, so for
+African individuals it uses an intercept taken from the test rows, which a model
+applied to new individuals does not have. Scored against the gene-mean model,
+with no such intercept, ridge gets -0.008 (-0.014 to -0.001) and elastic net
+0.000 (interval -0.007 to +0.007) on African individuals, against 0.029 and
+0.030 on European folds. On African individuals neither model improves on the
+European gene mean in squared error, while R2 within, which does not charge for
+the offset, stays positive. This study does not test what drives the drop. The
+African group is one population (YRI), so this is one shift and not a general
+result about ancestry.
 
 ### Small MLP
 
@@ -170,7 +206,7 @@ Genes: 107 of 425 (a regular subset).
 | MLP | 0.061 (0.036 to 0.088) | 12 | -0.108 | -0.104 (-0.126 to -0.081) |
 | ridge, shuffled genotype | -0.067 (-0.074 to -0.059) | 0 | -0.008 | -0.003 (-0.004 to -0.002) |
 | elastic net, shuffled genotype | -0.062 (-0.069 to -0.055) | 0 | -0.008 | -0.003 (-0.004 to -0.002) |
-| MLP, shuffled genotype | -0.005 (-0.012 to 0.001) | 0 | -0.151 | -0.146 (-0.159 to -0.135) |
+| MLP, shuffled genotype | -0.005 (-0.012 to +0.001) | 0 | -0.151 | -0.146 (-0.159 to -0.135) |
 
 On these 107 genes the MLP has a mean r of 0.061, above ridge and elastic net
 (0.042), but the intervals overlap and fewer of its genes reach r = 0.2 (12

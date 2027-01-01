@@ -26,14 +26,22 @@ def table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+def fixed(value: float) -> str:
+    """Three decimals, without the minus sign of a value that rounds to zero."""
+    text = f"{value:.3f}"
+    return "0.000" if text == "-0.000" else text
+
+
 def ci(value: float, interval) -> str:
     """Value with its interval; n/a when undefined, a bare value when the ends match."""
     if math.isnan(value):
         return "n/a"
-    low, high = f"{interval[0]:.3f}", f"{interval[1]:.3f}"
+    low, high = fixed(interval[0]), fixed(interval[1])
     if low == high:
-        return f"{value:.3f}"
-    return f"{value:.3f} ({low} to {high})"
+        return fixed(value)
+    if low.startswith("-") and float(high) > 0:
+        high = f"+{high}"
+    return f"{fixed(value)} ({low} to {high})"
 
 
 def over_seeds(values) -> str:
@@ -41,7 +49,13 @@ def over_seeds(values) -> str:
     if any(math.isnan(v) for v in values):
         return "n/a"
     spread = statistics.stdev(values) if len(values) > 1 else 0.0
-    return f"{statistics.fmean(values):.3f} (sd {spread:.3f})"
+    return f"{fixed(statistics.fmean(values))} (sd {spread:.3f})"
+
+
+def _counts(*values) -> list[str]:
+    """Counts as integers when all are whole numbers, else with one decimal."""
+    whole = all(v % 1 == 0 for v in values)
+    return [f"{int(v)}" if whole else f"{v:.1f}" for v in values]
 
 
 def count_over_seeds(values) -> str:
@@ -49,8 +63,9 @@ def count_over_seeds(values) -> str:
     low, high = min(values), max(values)
     mean = statistics.fmean(values)
     if low == high:
-        return f"{low}"
-    return f"{mean:.1f} ({low} to {high})"
+        return _counts(low)[0]
+    first, last = _counts(low, high)
+    return f"{mean:.1f} ({first} to {last})"
 
 
 def _load(results: Path, name: str):
@@ -202,39 +217,112 @@ def sample_size_table(sizes) -> str:
     return f"Genes: {sizes['genes']}.\n\n" + table(header, rows)
 
 
+def size_range(sizes) -> str:
+    """Smallest and largest size as 'a to b', one number when they are equal."""
+    low, high = min(sizes), max(sizes)
+    return f"{low}" if low == high else f"{low} to {high}"
+
+
 def ancestry_table(ancestry) -> str:
-    rows = []
-    for model in ("mean", "ridge", "enet"):
-        inside = ancestry["within_european"][model]
-        shifted = ancestry["european_to_african"][model]
-        null = ancestry["african_null"][model]
-        rows.append(
+    """Three tables: correlation and squared error per fit, then the references."""
+    models = ("mean", "ridge", "enet")
+    folds = ancestry["within_european_per_fold"]
+    african = ancestry["european_to_african"]
+    null_folds = ancestry["european_null_per_fold"]
+    null_pooled = ancestry["african_null"]
+    sizes = folds["ridge"]["group_sizes"]
+    n_african = ancestry["african_individuals"]
+    level = folds["mean"]["threshold"]
+    head = (
+        f"Genes: {ancestry['genes']}. European: {ancestry['european_individuals']} "
+        f"individuals in {len(sizes)} folds of {size_range(sizes)}, one fit per fold. "
+        f"African: {n_african} individuals, one fit on all European individuals."
+    )
+    correlation = table(
+        [
+            "model",
+            f"mean r, European per fold (n = {size_range(sizes)})",
+            f"mean r, African (n = {n_african})",
+            f"genes with r >= {level}, European per fold",
+            f"genes with r >= {level}, African",
+            "genes with a constant prediction, European per fold",
+            "genes with a constant prediction, African",
+        ],
+        [
             [
-                MODEL_NAMES[model],
-                ci(inside["mean_r"], inside["mean_r_ci"]),
-                ci(shifted["mean_r"], shifted["mean_r_ci"]),
-                count_over_seeds(shifted["genes_at_least_threshold_by_seed"]),
-                count_over_seeds(shifted["n_constant_by_seed"]),
-                f"{null['mean_r']:.3f}",
-                over_seeds(inside["r2_within_by_seed"]),
-                over_seeds(shifted["r2_within_by_seed"]),
-                f"{inside['mean_gene_r2_within']:.3f}",
-                f"{shifted['mean_gene_r2_within']:.3f}",
+                MODEL_NAMES[m],
+                ci(folds[m]["mean_r"], folds[m]["mean_r_ci"]),
+                ci(african[m]["mean_r"], african[m]["mean_r_ci"]),
+                count_over_seeds(folds[m]["genes_at_least_threshold_by_seed"]),
+                count_over_seeds(african[m]["genes_at_least_threshold_by_seed"]),
+                count_over_seeds(folds[m]["n_constant_by_seed"]),
+                count_over_seeds(african[m]["n_constant_by_seed"]),
             ]
-        )
-    header = [
-        "model",
-        "mean r, held-out European (5-fold in European)",
-        f"mean r, African (n = {ancestry['african_individuals']})",
-        "African genes at threshold",
-        "African genes with a constant prediction",
-        "African mean r, shuffled genotype",
-        "R2 within, European",
-        "R2 within, African",
-        "mean per-gene R2 within, European",
-        "mean per-gene R2 within, African",
-    ]
-    return table(header, rows)
+            for m in models
+        ],
+    )
+    squared_error = table(
+        [
+            "model",
+            "R2 within, European per fold",
+            "R2 within, African",
+            "mean per-gene R2 within, European per fold",
+            "mean per-gene R2 within, African",
+            "R2 against the gene-mean model, European per fold",
+            "R2 against the gene-mean model, African",
+        ],
+        [
+            [
+                MODEL_NAMES[m],
+                over_seeds(folds[m]["r2_within_by_seed"]),
+                over_seeds(african[m]["r2_within_by_seed"]),
+                fixed(folds[m]["mean_gene_r2_within"]),
+                fixed(african[m]["mean_gene_r2_within"]),
+                ci(folds[m]["r2_vs_gene_mean"], folds[m]["r2_vs_gene_mean_ci"]),
+                ci(african[m]["r2_vs_gene_mean"], african[m]["r2_vs_gene_mean_ci"]),
+            ]
+            for m in models
+        ],
+    )
+    pooled = "pooled protocol, not comparable"
+    references = table(
+        [
+            "model",
+            "mean r, European per fold, shuffled genotype",
+            f"genes with r >= {level}, European per fold, shuffled genotype",
+            f"mean r, African, shuffled genotype ({pooled})",
+            f"genes with r >= {level}, African, shuffled genotype ({pooled}, "
+            f"n = {n_african})",
+        ],
+        [
+            [
+                MODEL_NAMES[m],
+                fixed(null_folds[m]["mean_r"]),
+                count_over_seeds(null_folds[m]["genes_at_least_threshold_by_seed"]),
+                fixed(null_pooled[m]["mean_r"]),
+                count_over_seeds(null_pooled[m]["genes_at_least_threshold_by_seed"]),
+            ]
+            for m in models
+        ],
+    )
+    return "\n\n".join(
+        [
+            head,
+            "Correlation. Each European fold is scored on its own and the fold "
+            "scores are averaged, so no correlation pools predictions from "
+            "different fits, and none does for the African individuals.",
+            correlation,
+            "Squared error on the same evaluations. R2 within centres observations "
+            "and predictions on the means of the individuals scored, which no model "
+            "knows in advance. R2 against the gene-mean model does not.",
+            squared_error,
+            "References without signal (genotype rows shuffled). The European "
+            "columns are scored fold by fold like the tables above. The African "
+            "columns pool the predictions of the folds of the main protocol and are "
+            "not a fit on European individuals applied to African ones.",
+            references,
+        ]
+    )
 
 
 def mlp_table(mlp) -> str:

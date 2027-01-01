@@ -113,6 +113,24 @@ def test_a_failing_fit_falls_back_to_the_gene_mean_and_is_recorded(dataset):
     assert result.pred[("bad", 0, "heldout")][:, 0] == pytest.approx(expected, abs=1e-5)
 
 
+def test_fold_groups_list_each_folds_rows_per_seed_and_keep_limits_them():
+    none = np.array([], dtype=int)
+    jobs = [
+        pipeline.Job("a", none, {"eur": np.array([0, 1, 5])}, 0),
+        pipeline.Job("b", none, {"eur": np.array([2, 3, 6])}, 0),
+        pipeline.Job("c", none, {"afr": np.array([4, 7])}, 0),
+        pipeline.Job("d", none, {"eur": np.array([0, 2, 5])}, 1),
+    ]
+    result = pipeline.RunResult(jobs, ("mean",), np.arange(1), {}, {}, {})
+    groups = pipeline.fold_groups(result, "eur")
+    listed = {seed: [g.tolist() for g in rows] for seed, rows in groups.items()}
+    assert listed == {0: [[0, 1, 5], [2, 3, 6]], 1: [[0, 2, 5]]}
+    keep = np.arange(8) < 4
+    limited = pipeline.fold_groups(result, "eur", keep)
+    listed = {seed: [g.tolist() for g in rows] for seed, rows in limited.items()}
+    assert listed == {0: [[0, 1], [2, 3]], 1: [[0, 2]]}
+
+
 def test_worker_processes_give_the_same_predictions_as_one_process(dataset):
     dataset_path, dosage_path, _ = dataset
     jobs = experiments.cv_jobs(LABELS, seeds=[0], n_folds=2)
