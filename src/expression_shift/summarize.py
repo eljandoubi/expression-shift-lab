@@ -28,20 +28,55 @@ def r2_against_mean(y, pred, mean_pred) -> np.ndarray:
     return 1 - sse / baseline
 
 
-def model_scores(
-    y, preds, rows=None, mean_preds=None, threshold=THRESHOLD, n_boot: int = 2000
-):
-    """Scores of one model over seeds; returns (summary dict, per-gene arrays)."""
-    rows = np.ones(len(y), dtype=bool) if rows is None else rows
-    seeds = sorted(preds)
-    obs = y[rows]
-    per_seed = [
-        {
-            "r": metrics.pearson_by_gene(obs, preds[s][rows]),
-            "constant": metrics.constant_prediction_by_gene(obs, preds[s][rows]),
-            "within": metrics.within_r2_by_gene(obs, preds[s][rows]),
-            **metrics.recovered_variance(obs, preds[s][rows]),
+def _group_mean(values):
+    """Mean over groups of rows; a single group keeps its value as it is."""
+    if len(values) == 1:
+        return values[0]
+    return _mean_over_seeds(values)
+
+
+def _seed_scores(y, pred, mean_pred, groups, threshold) -> dict:
+    """Scores of one seed: each group of rows on its own, then the mean over groups."""
+    parts = []
+    for rows in groups:
+        obs, fit = y[rows], pred[rows]
+        r = metrics.pearson_by_gene(obs, fit)
+        part = {
+            "r": r,
+            "at_threshold": int(np.nansum(r >= threshold)),
+            "constant": int(metrics.constant_prediction_by_gene(obs, fit).sum()),
+            "within": metrics.within_r2_by_gene(obs, fit),
+            **metrics.recovered_variance(obs, fit),
         }
+        if mean_pred is not None:
+            part["r2_vs_mean"] = r2_against_mean(obs, fit, mean_pred[rows])
+        parts.append(part)
+    return {key: _group_mean([p[key] for p in parts]) for key in parts[0]}
+
+
+def model_scores(
+    y,
+    preds,
+    rows=None,
+    mean_preds=None,
+    threshold=THRESHOLD,
+    n_boot: int = 2000,
+    groups=None,
+):
+    """Scores of one model over seeds; groups are scored one by one, never pooled."""
+    seeds = sorted(preds)
+    grouped = groups is not None
+    if not grouped:
+        rows = np.ones(len(y), dtype=bool) if rows is None else rows
+        groups = {s: [np.flatnonzero(rows)] for s in seeds}
+    per_seed = [
+        _seed_scores(
+            y,
+            preds[s],
+            None if mean_preds is None else mean_preds[s],
+            groups[s],
+            threshold,
+        )
         for s in seeds
     ]
     r_gene = _mean_over_seeds([p["r"] for p in per_seed])
@@ -49,19 +84,18 @@ def model_scores(
     seed_means = [float(np.nanmean(p["r"])) for p in per_seed]
     within_gene = _mean_over_seeds([p["within"] for p in per_seed])
     within_mean = metrics.bootstrap_mean(within_gene, n_boot)
+    sizes = [len(rows) for rows in groups[seeds[0]]]
     summary = {
-        "n_genes": int(obs.shape[1]),
+        "n_genes": int(y.shape[1]),
         "n_genes_scored": int((~np.isnan(r_gene)).sum()),
-        "n_constant_by_seed": [int(p["constant"].sum()) for p in per_seed],
-        "n_individuals": int(rows.sum()),
+        "n_constant_by_seed": [p["constant"] for p in per_seed],
+        "n_individuals": sum(sizes),
         "seeds": seeds,
         "mean_r": mean_r,
         "mean_r_ci": [low, high],
         "mean_r_by_seed": seed_means,
         "mean_r_seed_sd": _spread(seed_means),
-        "genes_at_least_threshold_by_seed": [
-            int(np.nansum(p["r"] >= threshold)) for p in per_seed
-        ],
+        "genes_at_least_threshold_by_seed": [p["at_threshold"] for p in per_seed],
         "threshold": threshold,
         "r2_between_by_seed": [p["r2_between"] for p in per_seed],
         "r2_within_by_seed": [p["r2_within"] for p in per_seed],
@@ -69,11 +103,11 @@ def model_scores(
         "mean_gene_r2_within": within_mean[0],
         "mean_gene_r2_within_ci": list(within_mean[1:]),
     }
+    if grouped:
+        summary["group_sizes"] = sizes
     arrays = {"r": r_gene, "within_r2": within_gene}
     if mean_preds is not None:
-        oos = _mean_over_seeds(
-            [r2_against_mean(obs, preds[s][rows], mean_preds[s][rows]) for s in seeds]
-        )
+        oos = _mean_over_seeds([p["r2_vs_mean"] for p in per_seed])
         value, low, high = metrics.bootstrap_mean(oos, n_boot)
         summary["r2_vs_gene_mean"] = value
         summary["r2_vs_gene_mean_ci"] = [low, high]
