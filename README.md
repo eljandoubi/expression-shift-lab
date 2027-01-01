@@ -383,9 +383,14 @@ per-gene predicted means with the observed means.
   Expression stays with its person, so everything is kept except the link
   between genotype and expression.
 - Training size: 50, 100, 200 and all training individuals, same test folds.
-- Ancestry shift: 5-fold CV inside the European individuals, and one fit on all
-  European individuals tested on the 87 African individuals. The African
-  comparator for no signal comes from the shuffled run.
+- Ancestry shift: 5-fold CV inside the European individuals, with each fold
+  scored on its own and the five scores averaged, and one fit on all European
+  individuals tested on the 87 African individuals. Nothing is pooled across fits
+  in these two evaluations, so they can be compared. The fold-pooled European
+  correlation and the African rows of the pooled shuffled run stay in the results
+  file as references and are labelled as the pooled protocol. The shuffled
+  reference for the European folds is the shuffled run scored fold by fold on
+  its European rows.
 - Plausible-signal genes: the inner-CV R2 of the elastic net at its best penalty
   is computed inside each training set. The threshold is its 95th percentile in
   the shuffled-genotype runs. A gene is selected in a fold when its value is
@@ -400,7 +405,10 @@ per-gene predicted means with the observed means.
   tissue, and nothing here says how a person's own tissues behave.
 - 445 individuals, 80% of European ancestry (358). The African group is 87 people
   from one population (YRI), so the ancestry test says little about other
-  populations.
+  populations. No shuffled European-to-African fit was run, so the African
+  correlations have no no-signal reference on their own protocol: the pooled
+  shuffled run on the African rows is a different protocol, and the shuffled
+  run scored fold by fold covers the European folds only.
 - The models are small: ridge, elastic net and a 16-unit MLP on a 100 kb cis
   window, and a CNN of 17,745 parameters on a 1,024 bp window trained for 800
   steps. A larger sequence model trained for longer could do better. This study
