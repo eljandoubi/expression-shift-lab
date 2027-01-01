@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from expression_shift import download
 
 
@@ -32,6 +34,47 @@ def test_missing_file_wrong_size_and_wrong_checksum_are_reported(tmp_path):
 def test_fetch_keeps_a_verified_file_without_calling_curl(tmp_path):
     source = make_source(tmp_path / "f.txt", b"abc", ABC_MD5)
     assert download.fetch(source, tmp_path) == tmp_path / "f.txt"
+
+
+def fake_curl(content: bytes, seen: list):
+    """A curl that records whether the destination exists, then writes content."""
+
+    def run(command, check):
+        target = Path(command[command.index("-o") + 1])
+        seen.append(target.exists())
+        target.write_bytes(content)
+
+    return run
+
+
+def test_fetch_removes_a_file_larger_than_expected_before_it_downloads(
+    tmp_path, monkeypatch
+):
+    source = make_source(tmp_path / "f.txt", b"abc", ABC_MD5)
+    (tmp_path / "f.txt").write_bytes(b"abcdef")
+    seen = []
+    monkeypatch.setattr(download.subprocess, "run", fake_curl(b"abc", seen))
+    assert download.fetch(source, tmp_path) == tmp_path / "f.txt"
+    assert seen == [False]
+    assert (tmp_path / "f.txt").read_bytes() == b"abc"
+
+
+def test_fetch_removes_a_corrupt_file_of_the_expected_size(tmp_path, monkeypatch):
+    source = make_source(tmp_path / "f.txt", b"abc", ABC_MD5)
+    (tmp_path / "f.txt").write_bytes(b"abd")
+    seen = []
+    monkeypatch.setattr(download.subprocess, "run", fake_curl(b"abc", seen))
+    assert download.fetch(source, tmp_path) == tmp_path / "f.txt"
+    assert seen == [False]
+
+
+def test_fetch_keeps_a_partial_file_so_that_curl_can_resume_it(tmp_path, monkeypatch):
+    source = make_source(tmp_path / "f.txt", b"abc", ABC_MD5)
+    (tmp_path / "f.txt").write_bytes(b"ab")
+    seen = []
+    monkeypatch.setattr(download.subprocess, "run", fake_curl(b"abc", seen))
+    assert download.fetch(source, tmp_path) == tmp_path / "f.txt"
+    assert seen == [True]
 
 
 def test_sources_cover_the_five_inputs_with_distinct_file_names():

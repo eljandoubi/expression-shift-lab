@@ -89,6 +89,8 @@ def fetch(source: Source, directory: Path, curl_args=()) -> Path:
     """Download one source with curl (resuming a partial file) and verify it."""
     destination = Path(directory) / source.filename
     if problems(destination, source):
+        if destination.exists() and destination.stat().st_size >= source.size:
+            destination.unlink()
         command = ["curl", "-fL", "--retry", "3", "-C", "-", *curl_args]
         subprocess.run([*command, "-o", str(destination), source.url], check=True)
     found = problems(destination, source)
