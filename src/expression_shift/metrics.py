@@ -74,6 +74,8 @@ def recovered_variance(y, pred) -> dict[str, float]:
     y = np.asarray(y, dtype=float)
     pred = np.asarray(pred, dtype=float)
     n = y.shape[0]
+    if n == 0:
+        return {"r2_between": np.nan, "r2_within": np.nan, "across_gene_r": np.nan}
     y_mean, p_mean = y.mean(axis=0), pred.mean(axis=0)
     ss_between = n * ((y_mean - y.mean()) ** 2).sum()
     sse_between = n * ((y_mean - p_mean) ** 2).sum()
@@ -92,6 +94,8 @@ def bootstrap_mean(values, n_boot: int = 2000, seed: int = 0, level: float = 0.9
     """Mean of the non-nan values and a percentile interval from resampling them."""
     values = np.asarray(values, dtype=float)
     values = values[~np.isnan(values)]
+    if values.size == 0:
+        return np.nan, np.nan, np.nan
     rng = np.random.default_rng(seed)
     means = values[rng.integers(0, len(values), size=(n_boot, len(values)))].mean(1)
     low, high = np.quantile(means, [(1 - level) / 2, 1 - (1 - level) / 2])

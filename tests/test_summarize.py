@@ -1,4 +1,5 @@
 import json
+import warnings
 
 import numpy as np
 import pytest
@@ -94,3 +95,29 @@ def test_to_json_writes_null_for_nan_and_infinity():
     text = summarize.to_json(content)
     assert "NaN" not in text and "Infinity" not in text
     assert json.loads(text) == {"a": None, "b": [1.0, None], "c": {"d": None, "e": 2}}
+
+
+def test_scoring_no_rows_gives_undefined_scores_and_no_warning():
+    y = table()
+    none = np.zeros(len(y), dtype=bool)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        summary, _ = summarize.model_scores(
+            y, {0: y.copy()}, rows=none, mean_preds={0: y.copy()}, n_boot=50
+        )
+    assert summary["n_genes_scored"] == 0
+    assert summary["n_individuals"] == 0
+    assert np.isnan(summary["mean_r"]) and np.isnan(summary["mean_r_by_seed"][0])
+    assert np.isnan(summary["r2_vs_gene_mean"])
+    assert np.isnan(summary["share_genes_better_than_mean"])
+    assert json.loads(summarize.to_json(summary))["mean_r"] is None
+
+
+def test_r2_against_the_mean_is_undefined_where_the_baseline_has_no_error():
+    y = np.array([[1.0, 2.0], [1.0, 3.0], [1.0, 4.0]])
+    baseline = np.tile(y.mean(axis=0), (3, 1))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        r2 = summarize.r2_against_mean(y, y + 0.1, baseline)
+    assert np.isnan(r2[0])
+    assert r2[1] == pytest.approx(1 - 0.03 / 2)

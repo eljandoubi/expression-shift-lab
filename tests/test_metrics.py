@@ -1,3 +1,5 @@
+import warnings
+
 import numpy as np
 import pytest
 
@@ -82,6 +84,14 @@ def test_bootstrap_mean_interval_brackets_the_mean():
     assert low <= mean <= high
     constant = metrics.bootstrap_mean(np.full(20, 0.3), n_boot=100, seed=0)
     assert constant == pytest.approx((0.3, 0.3, 0.3))
+
+
+def test_bootstrap_mean_of_no_defined_value_is_nan_without_a_warning():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = metrics.bootstrap_mean([np.nan, np.nan], n_boot=50)
+        empty = metrics.bootstrap_mean([], n_boot=50)
+    assert all(np.isnan(result)) and all(np.isnan(empty))
 
 
 def test_bootstrap_difference_of_identical_inputs_is_zero():

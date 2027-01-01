@@ -23,6 +23,12 @@ def _spread(values) -> float:
     return float(np.std(values, ddof=1)) if len(values) > 1 else 0.0
 
 
+def _mean_of_defined(values) -> float:
+    """Mean of the non-nan values, nan when there is none."""
+    values = np.asarray(values, dtype=float)
+    return np.nan if np.isnan(values).all() else float(np.nanmean(values))
+
+
 def _finite_or_none(value):
     if isinstance(value, dict):
         return {key: _finite_or_none(item) for key, item in value.items()}
@@ -42,7 +48,10 @@ def r2_against_mean(y, pred, mean_pred) -> np.ndarray:
     """Per-gene 1 - SSE(model) / SSE(gene-mean model) over the same rows."""
     sse = ((y - pred) ** 2).sum(axis=0)
     baseline = ((y - mean_pred) ** 2).sum(axis=0)
-    return 1 - sse / baseline
+    r2 = np.full(baseline.shape, np.nan)
+    defined = baseline > 0
+    r2[defined] = 1 - sse[defined] / baseline[defined]
+    return r2
 
 
 def _group_mean(values):
@@ -98,7 +107,7 @@ def model_scores(
     ]
     r_gene = _mean_over_seeds([p["r"] for p in per_seed])
     mean_r, low, high = metrics.bootstrap_mean(r_gene, n_boot)
-    seed_means = [float(np.nanmean(p["r"])) for p in per_seed]
+    seed_means = [_mean_of_defined(p["r"]) for p in per_seed]
     within_gene = _mean_over_seeds([p["within"] for p in per_seed])
     within_mean = metrics.bootstrap_mean(within_gene, n_boot)
     sizes = [len(rows) for rows in groups[seeds[0]]]
@@ -128,7 +137,9 @@ def model_scores(
         value, low, high = metrics.bootstrap_mean(oos, n_boot)
         summary["r2_vs_gene_mean"] = value
         summary["r2_vs_gene_mean_ci"] = [low, high]
-        summary["share_genes_better_than_mean"] = float(np.nanmean(oos > 0))
+        defined = ~np.isnan(oos)
+        better = (oos[defined] > 0).mean() if defined.any() else np.nan
+        summary["share_genes_better_than_mean"] = float(better)
         arrays["r2_vs_gene_mean"] = oos
     return summary, arrays
 
@@ -137,6 +148,8 @@ def null_quantiles(r_gene) -> dict[str, float]:
     """Spread of per-gene correlations when genotype rows are permuted."""
     values = np.asarray(r_gene)
     values = values[~np.isnan(values)]
+    if values.size == 0:
+        return {"sd": np.nan, "p95": np.nan, "p99": np.nan}
     return {
         "sd": float(values.std()),
         "p95": float(np.quantile(values, 0.95)),

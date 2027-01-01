@@ -1,3 +1,5 @@
+import warnings
+
 import numpy as np
 import pytest
 
@@ -78,6 +80,14 @@ def test_model_scores_report_correlation_counts_and_variance_parts():
     rows = np.arange(n) < 100
     restricted, _ = summarize.model_scores(y, preds, rows=rows, n_boot=50)
     assert restricted["n_individuals"] == 100
+
+
+def test_null_quantiles_of_no_defined_value_are_nan_without_a_warning():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        quantiles = summarize.null_quantiles(np.array([np.nan, np.nan]))
+    assert set(quantiles) == {"sd", "p95", "p99"}
+    assert all(np.isnan(v) for v in quantiles.values())
 
 
 def test_null_quantiles_of_a_constant_sequence():
