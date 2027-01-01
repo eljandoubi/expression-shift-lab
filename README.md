@@ -223,7 +223,10 @@ sits above that of the shuffled linear models (-0.067 and -0.062). Read against
 its own shuffled value, the MLP goes from -0.005 to 0.061, ridge from -0.067 to
 0.042 and elastic net from -0.062 to 0.042. The MLP does not beat the linear
 models here. Weight decay was limited to 0.1 or 1 and epochs to 100, and a
-wider search could change that.
+wider search could change that. The grid also holds no setting that returns a
+gene's training mean (the fewest epochs is 1), so the MLP cannot shrink a gene
+without signal to its mean, and its negative R2 against the gene mean is partly
+a property of this grid.
 
 ### Sequence CNN
 
@@ -295,8 +298,15 @@ pytest -q
 ```
 
 `download_data.py` checks the size and md5 of every file against the values in
-`src/expression_shift/download.py`. The tests use tiny synthetic arrays and
-download nothing.
+`src/expression_shift/download.py`. Per the comment in that file, only the md5 of
+`chr22.fa.gz` comes from its publisher; the other values were recorded from the
+first verified download. UCSC can regenerate `refGene.txt.gz`, and then its
+recorded size or md5 stops matching. Here the script stops with
+`RuntimeError: refGene.txt.gz: size <found>, expected 8043766` or, when only the
+content differs,
+`RuntimeError: refGene.txt.gz: md5 <found>, expected fda2826bdd878cd3cd2ddb515125975d`.
+Update the recorded values then: the 425 genes and the results may change with
+the new transcript starts. Tests use tiny synthetic arrays and download nothing.
 
 ## Method notes
 
@@ -464,8 +474,10 @@ the link between genotype and expression of a held-out person.
   population contrast as well as the cis link.
 - The models are small: ridge, elastic net and a 16-unit MLP on a 100 kb cis
   window, and a CNN of 17,745 parameters on a 1,024 bp window trained for 800
-  steps. A larger sequence model trained for longer could do better. This study
-  does not test one.
+  steps. The MLP grid (weight decay 0.1 or 1, 1 to 100 epochs) has no setting
+  that returns a gene's training mean, so its negative R2 against the gene mean
+  is partly a property of the grid. A larger sequence model trained for longer
+  could do better. This study does not test one.
 - Only the cis window is used: no trans effects, no variants beyond 100 kb, no
   variants rarer than 5% in the training rows, no indels or structural variants.
 - The expression values come from one processing pipeline (RPKM with PEER
@@ -478,7 +490,11 @@ the link between genotype and expression of a held-out person.
   numbers for selected genes can be somewhat high. Neither effect was measured.
 - The three seeds change the folds and the initial values, not the people, so
   the intervals over genes do not capture the uncertainty from having sampled
-  these 445 individuals.
+  these 445 individuals. Tables scored on one fold (89 individuals for the CNN,
+  87 for the African group, 71 to 72 for each European fold) have a wider
+  no-signal spread of r, about 1/sqrt(n - 3), than the pooled tables, so more
+  genes pass r >= 0.2 by chance there. Each such count is read against the
+  shuffled count of its own table.
 
 ## License
 
