@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+CONSTANT = 1e-20
+
 
 def _centred(values, mask):
     weights = mask.astype(float)
@@ -12,8 +14,8 @@ def _centred(values, mask):
     return (values - mean) * weights, count
 
 
-def pearson_by_gene(y, pred, mask=None, min_n: int = 10) -> np.ndarray:
-    """Pearson r of each column over the rows where mask is true, nan when undefined."""
+def _spreads(y, pred, mask, min_n):
+    """Centred columns, their sums of squares and which columns can be scored."""
     y = np.asarray(y, dtype=float)
     pred = np.asarray(pred, dtype=float)
     mask = np.ones(y.shape, dtype=bool) if mask is None else mask
@@ -21,10 +23,23 @@ def pearson_by_gene(y, pred, mask=None, min_n: int = 10) -> np.ndarray:
     dp, _ = _centred(pred, mask)
     var_y = (dy**2).sum(axis=0)
     var_p = (dp**2).sum(axis=0)
-    ok = (count >= min_n) & (var_y > 0) & (var_p > 1e-20)
-    r = np.full(y.shape[1], np.nan)
-    r[ok] = (dy * dp).sum(axis=0)[ok] / np.sqrt(var_y[ok] * var_p[ok])
+    return dy, dp, var_y, var_p, (count >= min_n) & (var_y > 0)
+
+
+def pearson_by_gene(y, pred, mask=None, min_n: int = 10) -> np.ndarray:
+    """Pearson r per column; a constant prediction scores 0, unscorable y gives nan."""
+    dy, dp, var_y, var_p, scorable = _spreads(y, pred, mask, min_n)
+    varying = scorable & (var_p > CONSTANT)
+    r = np.full(dy.shape[1], np.nan)
+    r[scorable] = 0.0
+    r[varying] = (dy * dp).sum(axis=0)[varying] / np.sqrt(var_y * var_p)[varying]
     return r
+
+
+def constant_prediction_by_gene(y, pred, mask=None, min_n: int = 10) -> np.ndarray:
+    """True for the columns that can be scored and whose prediction never varies."""
+    _, _, _, var_p, scorable = _spreads(y, pred, mask, min_n)
+    return scorable & (var_p <= CONSTANT)
 
 
 def within_r2_by_gene(y, pred, mask=None, min_n: int = 10) -> np.ndarray:

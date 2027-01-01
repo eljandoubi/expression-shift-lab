@@ -18,13 +18,29 @@ def test_pearson_by_gene_ignores_rows_outside_the_mask():
     assert metrics.pearson_by_gene(y, pred, mask, min_n=3)[0] == pytest.approx(1.0)
 
 
-def test_pearson_by_gene_is_nan_for_constant_predictions_or_few_rows():
+def test_pearson_by_gene_is_zero_for_a_constant_prediction():
     y = np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
     pred = np.array([[5.0, 1.0], [5.0, 2.0], [5.0, 3.0]])
+    r = metrics.pearson_by_gene(y, pred, min_n=3)
+    assert r == pytest.approx([0.0, 1.0])
+
+
+def test_pearson_by_gene_is_nan_for_constant_observations_or_few_rows():
+    y = np.array([[4.0, 1.0], [4.0, 2.0], [4.0, 3.0]])
+    pred = np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
     mask = np.array([[True, True], [True, True], [False, False]])
     r = metrics.pearson_by_gene(y, pred, min_n=3)
     assert np.isnan(r[0]) and r[1] == pytest.approx(1.0)
     assert np.isnan(metrics.pearson_by_gene(y, pred, mask, min_n=3)).all()
+
+
+def test_constant_prediction_by_gene_flags_only_genes_that_can_be_scored():
+    y = np.array([[4.0, 1.0, 1.0], [4.0, 2.0, 2.0], [4.0, 3.0, 3.0]])
+    pred = np.array([[5.0, 5.0, 1.0], [5.0, 5.0, 2.0], [5.0, 5.0, 3.0]])
+    flags = metrics.constant_prediction_by_gene(y, pred, min_n=3)
+    assert flags.tolist() == [False, True, False]
+    mask = np.array([[True] * 3, [True] * 3, [False] * 3])
+    assert not metrics.constant_prediction_by_gene(y, pred, mask, min_n=3).any()
 
 
 def test_variance_split_matches_hand_calculation():

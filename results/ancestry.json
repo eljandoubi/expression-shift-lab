@@ -5,6 +5,12 @@
   "within_european": {
     "mean": {
       "n_genes": 425,
+      "n_genes_scored": 425,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 358,
       "seeds": [
         0,
@@ -57,6 +63,12 @@
     },
     "ridge": {
       "n_genes": 425,
+      "n_genes_scored": 425,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 358,
       "seeds": [
         0,
@@ -109,6 +121,12 @@
     },
     "enet": {
       "n_genes": 425,
+      "n_genes_scored": 425,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 358,
       "seeds": [
         0,
@@ -163,23 +181,29 @@
   "european_to_african": {
     "mean": {
       "n_genes": 425,
+      "n_genes_scored": 425,
+      "n_constant_by_seed": [
+        425,
+        425,
+        425
+      ],
       "n_individuals": 87,
       "seeds": [
         0,
         1,
         2
       ],
-      "mean_r": NaN,
+      "mean_r": 0.0,
       "mean_r_ci": [
-        NaN,
-        NaN
+        0.0,
+        0.0
       ],
       "mean_r_by_seed": [
-        NaN,
-        NaN,
-        NaN
+        0.0,
+        0.0,
+        0.0
       ],
-      "mean_r_seed_sd": NaN,
+      "mean_r_seed_sd": 0.0,
       "genes_at_least_threshold_by_seed": [
         0,
         0,
@@ -215,6 +239,12 @@
     },
     "ridge": {
       "n_genes": 425,
+      "n_genes_scored": 425,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 87,
       "seeds": [
         0,
@@ -267,23 +297,29 @@
     },
     "enet": {
       "n_genes": 425,
+      "n_genes_scored": 425,
+      "n_constant_by_seed": [
+        164,
+        159,
+        169
+      ],
       "n_individuals": 87,
       "seeds": [
         0,
         1,
         2
       ],
-      "mean_r": 0.07736863305758052,
+      "mean_r": 0.05446638669238681,
       "mean_r_ci": [
-        0.05908388194200413,
-        0.09689429293518996
+        0.04155607282442119,
+        0.06884168823954082
       ],
       "mean_r_by_seed": [
-        0.08763948450825756,
-        0.0850620824307613,
-        0.09353212363107602
+        0.053820954015659346,
+        0.05323885629784118,
+        0.05633934976365991
       ],
-      "mean_r_seed_sd": 0.004341808287566399,
+      "mean_r_seed_sd": 0.001647938845357085,
       "genes_at_least_threshold_by_seed": [
         55,
         54,
@@ -321,6 +357,12 @@
   "african_null": {
     "mean": {
       "n_genes": 425,
+      "n_genes_scored": 425,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 87,
       "seeds": [
         0,
@@ -373,6 +415,12 @@
     },
     "ridge": {
       "n_genes": 425,
+      "n_genes_scored": 425,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 87,
       "seeds": [
         0,
@@ -425,6 +473,12 @@
     },
     "enet": {
       "n_genes": 425,
+      "n_genes_scored": 425,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 87,
       "seeds": [
         0,

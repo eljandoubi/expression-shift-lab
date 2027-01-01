@@ -8,6 +8,7 @@ def scores(mean_r, counts, within=(0.01, 0.03)):
         "mean_r": mean_r,
         "mean_r_ci": [mean_r - 0.01, mean_r + 0.01],
         "genes_at_least_threshold_by_seed": counts,
+        "n_constant_by_seed": [0, 0],
         "threshold": 0.2,
         "r2_between_by_seed": [0.98, 1.0],
         "r2_within_by_seed": list(within),
@@ -80,21 +81,25 @@ def test_render_skips_tables_without_a_results_file(tmp_path):
     assert report.render(tmp_path).strip() == ""
 
 
-def test_ancestry_table_prints_both_groups_and_n_a_for_the_constant_model():
-    nan = float("nan")
-    undefined = {**scores(nan, [0, 0]), "mean_r_ci": [nan, nan]}
+def test_ancestry_table_prints_both_groups_and_the_constant_prediction_count():
+    constant = {**scores(0.0, [0, 0]), "mean_r_ci": [0.0, 0.0]}
+    constant["n_constant_by_seed"] = [425, 425]
     ancestry = {
         "african_individuals": 87,
         "within_european": models(0.06),
-        "european_to_african": {**models(0.05), "mean": undefined},
+        "european_to_african": {**models(0.05), "mean": constant},
         "african_null": models(-0.07),
     }
     text = report.ancestry_table(ancestry)
     assert "mean r, African (n = 87)" in text
-    assert "| gene mean | -0.100 (-0.110 to -0.090) | n/a | 0 | -0.100 |" in text
+    assert "African genes with a constant prediction" in text
     assert (
-        "| ridge | 0.060 (0.050 to 0.070) | 0.050 (0.040 to 0.060) | 11.0 (10 to 12) "
-        "| -0.070 | 0.020 (sd 0.014) | 0.020 (sd 0.014) | 0.020 | 0.020 |"
+        "| gene mean | -0.100 (-0.110 to -0.090) | 0.000 | 0 | 425 | -0.100 |" in text
+    )
+    assert (
+        "| ridge | 0.060 (0.050 to 0.070) | 0.050 (0.040 to 0.060) "
+        "| 11.0 (10 to 12) | 0 | -0.070 | 0.020 (sd 0.014) | 0.020 (sd 0.014) "
+        "| 0.020 | 0.020 |"
     ) in text
 
 
@@ -135,6 +140,7 @@ def test_cnn_table_lists_models_that_ran_and_skips_the_others():
         return {
             "mean_r_by_seed": [mean_r, mean_r + 0.02],
             "genes_at_least_threshold_by_seed": s["genes_at_least_threshold_by_seed"],
+            "n_constant_by_seed": [0, 4],
             "r2_between_by_seed": [0.9, 0.95],
             "r2_within_by_seed": [0.01, 0.03],
             "mean_gene_r2_within_by_seed": [0.01, 0.03],
@@ -150,13 +156,18 @@ def test_cnn_table_lists_models_that_ran_and_skips_the_others():
         "seeds": [0, 1],
         "models": {m: by_seed(0.1) for m in ("ridge", "enet", "cnn")},
     }
-    cnn["models"]["mean"] = {**by_seed(0.1), "mean_r_by_seed": [float("nan")] * 2}
+    cnn["models"]["mean"] = {
+        **by_seed(0.0),
+        "mean_r_by_seed": [0.0, 0.0],
+        "n_constant_by_seed": [425, 425],
+    }
     text = report.cnn_table(cnn)
     assert text.startswith("17745 parameters, 1024 bp window, 800 steps of 128 cells.")
     assert "seeds 0, 1; 89 individuals each" in text
-    assert "| gene mean | n/a | 3.0 (2 to 4) |" in text
+    assert "| gene mean | 0.000 (sd 0.000) | 3.0 (2 to 4) | 425 |" in text
     assert (
-        "| sequence CNN | 0.110 (sd 0.014) | 3.0 (2 to 4) | 0.925 (sd 0.035) "
-        "| 0.020 (sd 0.014) | 0.020 (sd 0.014) | 0.600 (sd 0.141) |"
+        "| sequence CNN | 0.110 (sd 0.014) | 3.0 (2 to 4) | 2.0 (0 to 4) "
+        "| 0.925 (sd 0.035) | 0.020 (sd 0.014) | 0.020 (sd 0.014) "
+        "| 0.600 (sd 0.141) |"
     ) in text
     assert "shuffled" not in text.split("\n\n", 1)[1]

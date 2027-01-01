@@ -133,20 +133,22 @@ trains on a random subset of the training folds and tests on the same folds.
 
 ### Ancestry shift
 
-| model | mean r, held-out European (5-fold in European) | mean r, African (n = 87) | African genes at threshold | African mean r, shuffled genotype | R2 within, European | R2 within, African | mean per-gene R2 within, European | mean per-gene R2 within, African |
-|---|---|---|---|---|---|---|---|---|
-| gene mean | -0.099 (-0.101 to -0.097) | n/a | 0 | -0.091 | -0.007 (sd 0.001) | 0.000 (sd 0.000) | -0.006 | 0.000 |
-| ridge | 0.058 (0.042 to 0.078) | 0.053 (0.038 to 0.068) | 59.3 (59 to 60) | -0.067 | 0.031 (sd 0.003) | 0.024 (sd 0.001) | 0.023 | 0.005 |
-| elastic net | 0.052 (0.035 to 0.071) | 0.077 (0.059 to 0.097) | 56.0 (54 to 59) | -0.066 | 0.036 (sd 0.003) | 0.025 (sd 0.001) | 0.024 | 0.008 |
+| model | mean r, held-out European (5-fold in European) | mean r, African (n = 87) | African genes at threshold | African genes with a constant prediction | African mean r, shuffled genotype | R2 within, European | R2 within, African | mean per-gene R2 within, European | mean per-gene R2 within, African |
+|---|---|---|---|---|---|---|---|---|---|
+| gene mean | -0.099 (-0.101 to -0.097) | 0.000 | 0 | 425 | -0.091 | -0.007 (sd 0.001) | 0.000 (sd 0.000) | -0.006 | 0.000 |
+| ridge | 0.058 (0.042 to 0.078) | 0.053 (0.038 to 0.068) | 59.3 (59 to 60) | 0 | -0.067 | 0.031 (sd 0.003) | 0.024 (sd 0.001) | 0.023 | 0.005 |
+| elastic net | 0.052 (0.035 to 0.071) | 0.054 (0.042 to 0.069) | 56.0 (54 to 59) | 164.0 (159 to 169) | -0.066 | 0.036 (sd 0.003) | 0.025 (sd 0.001) | 0.024 | 0.008 |
 
 Trained on all 358 European individuals and applied to the 87 African
-individuals, ridge reaches a mean r of 0.053 and elastic net 0.077, with about
-59 and 56 of the 425 genes at or above 0.2. Inside the European individuals
-(5-fold CV, each fit trains on four fifths of them) the means are 0.058 and 0.052,
-so the correlation holds up on African individuals. The no-signal reference in that
+individuals, ridge reaches a mean r of 0.053 and elastic net 0.054, with about
+59 and 56 of the 425 genes at or above 0.2. The elastic net keeps no SNP for
+about 164 genes, so it predicts one value for every African individual there
+and those genes count as r = 0. Inside the European individuals (5-fold CV,
+each fit trains on four fifths of them) the means are 0.058 and 0.052, so the
+correlation holds up on African individuals. The no-signal reference in that
 column comes from the shuffled run restricted to the same 87 individuals (-0.067
-and -0.066). The gene-mean model has no correlation to report there: it
-predicts one constant for every African individual.
+and -0.066). The gene-mean model predicts one constant for every African
+individual, so all 425 genes count as r = 0 for it.
 
 The within-gene R2 is lower for African individuals (0.024 and 0.025, against
 0.031 and 0.036 inside European individuals) and the mean per-gene R2 drops more
@@ -187,23 +189,25 @@ wider search could change that.
 
 17745 parameters, 1024 bp window, 800 steps of 128 cells. One held-out fold per seed (seeds 0, 1, 2; 89 individuals each); every model is scored on the same rows.
 
-| model | mean r over genes | genes at threshold | R2 on the between-gene part | R2 on the within-gene part | mean per-gene R2, within | across-gene r of the gene means |
-|---|---|---|---|---|---|---|
-| gene mean | n/a | 0 | 0.999 (sd 0.000) | 0.000 (sd 0.000) | 0.000 (sd 0.000) | 1.000 (sd 0.000) |
-| ridge | 0.115 (sd 0.004) | 112.7 (102 to 121) | 0.999 (sd 0.000) | 0.041 (sd 0.002) | 0.027 (sd 0.003) | 1.000 (sd 0.000) |
-| elastic net | 0.168 (sd 0.012) | 101.7 (88 to 109) | 0.999 (sd 0.000) | 0.041 (sd 0.006) | 0.030 (sd 0.003) | 1.000 (sd 0.000) |
-| sequence CNN | 0.009 (sd 0.008) | 32.7 (25 to 40) | 0.905 (sd 0.012) | -0.007 (sd 0.003) | -0.121 (sd 0.084) | 0.952 (sd 0.004) |
-| sequence CNN, shuffled genotype | 0.004 (sd 0.003) | 12.7 (7 to 18) | 0.904 (sd 0.012) | -0.007 (sd 0.001) | -0.177 (sd 0.075) | 0.954 (sd 0.001) |
+| model | mean r over genes | genes at threshold | genes with a constant prediction | R2 on the between-gene part | R2 on the within-gene part | mean per-gene R2, within | across-gene r of the gene means |
+|---|---|---|---|---|---|---|---|
+| gene mean | 0.000 (sd 0.000) | 0 | 425 | 0.999 (sd 0.000) | 0.000 (sd 0.000) | 0.000 (sd 0.000) | 1.000 (sd 0.000) |
+| ridge | 0.115 (sd 0.004) | 112.7 (102 to 121) | 0 | 0.999 (sd 0.000) | 0.041 (sd 0.002) | 0.027 (sd 0.003) | 1.000 (sd 0.000) |
+| elastic net | 0.105 (sd 0.006) | 101.7 (88 to 109) | 160.7 (157 to 164) | 0.999 (sd 0.000) | 0.041 (sd 0.006) | 0.030 (sd 0.003) | 1.000 (sd 0.000) |
+| sequence CNN | 0.009 (sd 0.008) | 32.7 (25 to 40) | 21.7 (11 to 42) | 0.905 (sd 0.012) | -0.007 (sd 0.003) | -0.121 (sd 0.084) | 0.952 (sd 0.004) |
+| sequence CNN, shuffled genotype | 0.004 (sd 0.003) | 12.7 (7 to 18) | 10.7 (10 to 11) | 0.904 (sd 0.012) | -0.007 (sd 0.001) | -0.177 (sd 0.075) | 0.954 (sd 0.001) |
 
 The CNN is scored on one held-out fold per seed (89 individuals), and every model
 in this table is scored on the same rows. A single fold has no pooled-correlation
-effect, so these r values are higher than the pooled ones above, and the
-gene-mean model predicts a constant there, so its r does not exist. Ridge reaches
-a mean r of 0.115 and elastic net 0.168 on these rows, against 0.009 for the CNN
-and 0.004 for the CNN on shuffled genotypes. The CNN has more genes at r = 0.2
-than its shuffled control (32.7 against 12.7 on average, with ranges that do not
-overlap), which suggests some genotype signal in a few genes, but ridge and
-elastic net have about 113 and 102.
+effect, so these r values are higher than the pooled ones above. The gene-mean
+model predicts a constant there, so all 425 genes count as r = 0 for it. Ridge
+reaches a mean r of 0.115 and elastic net 0.105 on these rows. The elastic net
+keeps no SNP for about 161 genes, which count as r = 0. The network reaches 0.009
+(it returns one value for every individual in about 22 genes) and 0.004 on
+shuffled genotypes. It has more genes at r = 0.2 than its shuffled control (32.7
+against 12.7 on average, with ranges that do not overlap), which suggests some
+genotype signal in a few genes, but ridge and elastic net have about 113 and
+102.
 
 Its R2 on the within-gene part is -0.007, the same as its shuffled control and
 below the 0.041 of the linear models. It has no per-gene intercept and gets 0.905
@@ -321,6 +325,14 @@ at or above 0.2 in each seed (mean over seeds, with the range). "R2 against the
 gene-mean model" is, per gene, 1 minus the squared error of the model divided by
 that of the gene-mean model on the same individuals, averaged over seeds and
 then over genes.
+
+A gene whose prediction is the same for every scored individual has no
+correlation. It counts as r = 0 in the mean over genes, as it does in its
+within-gene R2. This happens to an elastic net that keeps no SNP, to the gene-mean
+model on a single fit and to a CNN that returns one value. Every results file
+records `n_constant_by_seed` and `n_genes_scored` for each row, and the tables
+that hold such genes show the count. The pooled tables have none, because each
+fold has its own training mean.
 
 The variance is split into a between-gene part and a within-gene part
 (`SS_total = SS_between + SS_within`, sums over genes and individuals). R2 is

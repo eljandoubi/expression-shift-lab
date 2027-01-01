@@ -210,6 +210,8 @@ def average_over_seeds(summaries):
         ],
         "mean_gene_r2_within_by_seed": [s["mean_gene_r2_within"] for s in summaries],
         "n_individuals_by_seed": [s["n_individuals"] for s in summaries],
+        "n_genes_scored_by_seed": [s["n_genes_scored"] for s in summaries],
+        "n_constant_by_seed": [s["n_constant_by_seed"][0] for s in summaries],
     }
     by_seed["mean_r"] = statistics.fmean(by_seed["mean_r_by_seed"])
     return by_seed

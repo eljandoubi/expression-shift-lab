@@ -4,6 +4,12 @@
   "models": {
     "mean": {
       "n_genes": 107,
+      "n_genes_scored": 107,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 445,
       "seeds": [
         0,
@@ -56,6 +62,12 @@
     },
     "ridge": {
       "n_genes": 107,
+      "n_genes_scored": 107,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 445,
       "seeds": [
         0,
@@ -108,6 +120,12 @@
     },
     "enet": {
       "n_genes": 107,
+      "n_genes_scored": 107,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 445,
       "seeds": [
         0,
@@ -160,6 +178,12 @@
     },
     "mlp": {
       "n_genes": 107,
+      "n_genes_scored": 107,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 445,
       "seeds": [
         0,
@@ -214,6 +238,12 @@
   "shuffled": {
     "mean": {
       "n_genes": 107,
+      "n_genes_scored": 107,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 445,
       "seeds": [
         0,
@@ -266,6 +296,12 @@
     },
     "ridge": {
       "n_genes": 107,
+      "n_genes_scored": 107,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 445,
       "seeds": [
         0,
@@ -318,6 +354,12 @@
     },
     "enet": {
       "n_genes": 107,
+      "n_genes_scored": 107,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 445,
       "seeds": [
         0,
@@ -370,6 +412,12 @@
     },
     "mlp": {
       "n_genes": 107,
+      "n_genes_scored": 107,
+      "n_constant_by_seed": [
+        0,
+        0,
+        0
+      ],
       "n_individuals": 445,
       "seeds": [
         0,

@@ -38,6 +38,7 @@ def model_scores(
     per_seed = [
         {
             "r": metrics.pearson_by_gene(obs, preds[s][rows]),
+            "constant": metrics.constant_prediction_by_gene(obs, preds[s][rows]),
             "within": metrics.within_r2_by_gene(obs, preds[s][rows]),
             **metrics.recovered_variance(obs, preds[s][rows]),
         }
@@ -50,6 +51,8 @@ def model_scores(
     within_mean = metrics.bootstrap_mean(within_gene, n_boot)
     summary = {
         "n_genes": int(obs.shape[1]),
+        "n_genes_scored": int((~np.isnan(r_gene)).sum()),
+        "n_constant_by_seed": [int(p["constant"].sum()) for p in per_seed],
         "n_individuals": int(rows.sum()),
         "seeds": seeds,
         "mean_r": mean_r,
